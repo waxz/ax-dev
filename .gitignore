@@ -1,0 +1,9 @@
+.apax
+apax-lock.json
+
+bin
+certificate
+hwcnimage/*
+SystemConstants
+hc/hwc.gen
+hc/templates
