@@ -1,0 +1,16 @@
+StatusText
+# ReceiveSink
+SubscribeCount
+ReceiveSinkMessageText
+ForceReconnect
+MI_SC_1
+MI_IR_1
+MI_IR_2
+MI_IR_3
+PublishCount
+DroppedPublishCount
+SubscribeError
+LastErrorCode
+SC_DIRECTION_ID
+MI_staion_1
+MO_staion_1

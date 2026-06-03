@@ -2,6 +2,33 @@
 
 ## prequisiete
 
+
+0. prepare
+### apax
+```
+apax install
+apax self-update
+
+apax update --catalog
+apax update
+
+
+#Force a download and update of your SIMATIC AX license. Local license expires after 30 days.
+apax update-license  --detailed-info
+```
+
+- https://github.com/simatic-ax/apax-cheat-sheet
+- https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax/system-serde/10.4.16/system.serialization-overview
+- https://docs.industrial-operations-x.siemens.cloud/r/en-us/ax/diagnostic-buffer/2.1.1/diagnostic-buffer/automatic-connection-sharing
+
+
+
+### plcsim
+
+- install [Loopback Adapter](https://learn.microsoft.com/zh-cn/troubleshoot/windows-server/networking/install-microsoft-loopback-adapter) 
+- set ip address of Loopback Adapter
+- use Plcsimadv Single Adapter with Loopback
+
 1. generate hardware template
 
 ```
@@ -31,10 +58,16 @@ Devices:
 
 
 4. onetime setup
+on new project
 ```
 apax run setup_hw_security
 apax run import_certificate
 apax run set_password
+```
+on new plcsim adv instance
+```
+apax run load_hwcn_image_init
+apax run setpassword
 ```
 
 5. build and upload

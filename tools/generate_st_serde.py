@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Generate SIMATIC AX ST Serialize/Deserialize helpers for simple STRUCT types."""
+
+from __future__ import annotations
+
+import argparse
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+
+ELEMENTARY_TYPES = {
+    "BOOL",
+    "BYTE",
+    "WORD",
+    "DWORD",
+    "LWORD",
+    "SINT",
+    "USINT",
+    "INT",
+    "UINT",
+    "DINT",
+    "UDINT",
+    "LINT",
+    "ULINT",
+    "REAL",
+    "LREAL",
+    "CHAR",
+    "WCHAR",
+    "TIME",
+    "LTIME",
+    "DATE",
+    "LDATE",
+    "TIME_OF_DAY",
+    "LTIME_OF_DAY",
+    "TOD",
+    "LTOD",
+    "DATE_AND_TIME",
+    "LDATE_AND_TIME",
+    "DT",
+    "LDT",
+}
+
+
+@dataclass(frozen=True)
+class Field:
+    name: str
+    type_name: str
+    line: int
+
+
+@dataclass(frozen=True)
+class StructDef:
+    name: str
+    fields: list[Field]
+    source: Path
+    line: int
+
+
+def strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//.*", "", text)
+
+
+def line_number(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def parse_structs(path: Path) -> list[StructDef]:
+    original = path.read_text(encoding="utf-8")
+    text = strip_comments(original)
+    structs: list[StructDef] = []
+
+    pattern = re.compile(
+        r"\b(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*:\s*STRUCT\b(?P<body>.*?)\bEND_STRUCT\s*;",
+        re.I | re.S,
+    )
+    for match in pattern.finditer(text):
+        name = match.group("name")
+        body = match.group("body")
+        base_line = line_number(text, match.start())
+        fields = parse_fields(body, base_line)
+        if fields:
+            structs.append(StructDef(name=name, fields=fields, source=path, line=base_line))
+    return structs
+
+
+def parse_fields(body: str, base_line: int) -> list[Field]:
+    fields: list[Field] = []
+    for index, raw_line in enumerate(body.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line:
+            continue
+        match = re.match(
+            r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+AT\s+%[A-Za-z][A-Za-z0-9.]*)?"
+            r"\s*:\s*"
+            r"(?P<type>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s*:=\s*[^;]+)?\s*;",
+            line,
+            flags=re.I,
+        )
+        if not match:
+            continue
+        type_name = match.group("type").upper()
+        fields.append(Field(name=match.group("name"), type_name=type_name, line=base_line + index))
+    return fields
+
+
+def validate_struct(struct: StructDef) -> list[str]:
+    errors: list[str] = []
+    seen: set[str] = set()
+    for field in struct.fields:
+        if field.name.lower() in seen:
+            errors.append(f"{struct.source}:{field.line}: duplicate field {field.name!r}")
+        seen.add(field.name.lower())
+        if field.type_name not in ELEMENTARY_TYPES:
+            errors.append(
+                f"{struct.source}:{field.line}: unsupported field {field.name!r} "
+                f"of type {field.type_name!r}; only elementary fields are generated"
+            )
+    return errors
+
+
+def emit_struct_helpers(struct: StructDef) -> str:
+    lines: list[str] = [
+        f"// Generated from {struct.source.as_posix()}:{struct.line}",
+        f"FUNCTION DeserializeFromBytes : UDINT",
+        "    VAR_INPUT",
+        "        startOffset : UDINT := UDINT#0;",
+        "    END_VAR",
+        "    VAR_IN_OUT",
+        "        source : ARRAY[*] OF BYTE;",
+        f"        value : {struct.name};",
+        "    END_VAR",
+        "    VAR_TEMP",
+        "        offset : UDINT;",
+        "    END_VAR",
+        "",
+        "    offset := startOffset;",
+    ]
+    for field in struct.fields:
+        lines.append(f"    offset := Deserialize(offset, source, value.{field.name});")
+    lines.extend(
+        [
+            f"    DeserializeFromBytes := offset;",
+            "END_FUNCTION",
+            "",
+            f"FUNCTION SerializeToBytes : UDINT",
+            "    VAR_INPUT",
+            "        startOffset : UDINT := UDINT#0;",
+            "    END_VAR",
+            "    VAR_IN_OUT",
+            f"        value : {struct.name};",
+            "        dest : ARRAY[*] OF BYTE;",
+            "    END_VAR",
+            "    VAR_TEMP",
+            "        offset : UDINT;",
+            "    END_VAR",
+            "",
+            "    offset := startOffset;",
+        ]
+    )
+    for field in struct.fields:
+        lines.append(f"    offset := Serialize(offset, value.{field.name}, dest);")
+    lines.extend([f"    SerializeToBytes := offset;", "END_FUNCTION", ""])
+    return "\n".join(lines)
+
+
+def generate(paths: list[Path]) -> tuple[str, list[str]]:
+    structs: list[StructDef] = []
+    errors: list[str] = []
+    for path in paths:
+        structs.extend(parse_structs(path))
+
+    for struct in structs:
+        errors.extend(validate_struct(struct))
+
+    if errors:
+        return "", errors
+
+    output = [
+        "// -----------------------------------------------------------------------------",
+        "// <auto-generated>",
+        "// Generated by tools/generate_st_serde.py. Do not edit by hand.",
+        "// -----------------------------------------------------------------------------",
+        "USING System.Serialization;",
+        "USING System.BitAccess;",
+        "",
+    ]
+    for struct in structs:
+        output.append(emit_struct_helpers(struct))
+    return "\n".join(output), []
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Generate AX ST Serialize/Deserialize helpers for simple STRUCT types."
+    )
+    parser.add_argument("inputs", nargs="+", type=Path, help="ST source files to scan")
+    parser.add_argument("-o", "--output", type=Path, help="Write generated ST to this file")
+    args = parser.parse_args()
+
+    missing = [str(path) for path in args.inputs if not path.exists()]
+    if missing:
+        parser.error(f"input file(s) not found: {', '.join(missing)}")
+
+    generated, errors = generate(args.inputs)
+    if errors:
+        for error in errors:
+            print(error)
+        return 1
+
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(generated, encoding="utf-8", newline="\n")
+    else:
+        print(generated)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
