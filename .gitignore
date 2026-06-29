@@ -1,6 +1,6 @@
 .apax
 apax-lock.json
-
+__pycache__
 bin
 certificate
 hwcnimage/*

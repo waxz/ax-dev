@@ -32,6 +32,7 @@ variables:
 
 # Apax scripts
 scripts:
+
   setup_hw_security:
     - apax hwc setup-secure-communication --input './hc' --module-name 'PLC_1' --master-password $PASSWORD
 
@@ -69,6 +70,9 @@ scripts:
     - apax load_hwcn_image
     # - apax import-certificate   # ← ADD THIS
     - apax dlplc
+  init:
+    - apax run load_hwcn_image_init
+
   monplc:
     - apax mon --target $IP_ADDRESS -i './watchlist.mon' --certificate './certificate/reference_x509.crt' --username 'User1' --password $PASSWORD
 dependencies:
