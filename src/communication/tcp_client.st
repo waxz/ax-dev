@@ -8,7 +8,9 @@ USING System.Serialization;
 
 USING Simatic.Ax.IO.Input;
 USING Simatic.Ax.IO.Output;
+USING Ax.Communication;
 
+ 
 
 CONFIGURATION myPLC
     TASK Main(Interval := T#10ms, Priority := 16);
@@ -68,7 +70,7 @@ PROGRAM CommunicationProgram
     END_VAR
 
     VAR_EXTERNAL
-                tcpClient : TcpClient;
+        tcpClient : TcpClient;
         tcp_praser:TCP_StreamParser;
         END_VAR
     VAR

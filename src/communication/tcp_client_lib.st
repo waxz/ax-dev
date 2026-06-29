@@ -3,6 +3,9 @@ USING System;
 USING System.Serialization; // For handling byte-to-integer conversions
 
 
+NAMESPACE Ax.Communication
+    
+
 FUNCTION TcpBlockMove
     VAR_IN_OUT
         source : ARRAY[*] OF BYTE;
@@ -373,12 +376,14 @@ CLASS TCP_StreamParser1
             //                  TO_DWORD(Buffer[7]));
 
             // Combined safely into a DINT
-PayloadLength := TO_DINT(
-    TO_DWORD(Buffer[4]) OR 
-    SHL(TO_DWORD(Buffer[5]), USINT#8) OR 
-    SHL(TO_DWORD(Buffer[6]), USINT#16) OR 
-    SHL(TO_DWORD(Buffer[7]), USINT#24)
-);
+            // PayloadLength := TO_DINT(
+            //     TO_DWORD(Buffer[4]) OR 
+            //     SHL(TO_DWORD(Buffer[5]), USINT#8) OR 
+            //     SHL(TO_DWORD(Buffer[6]), USINT#16) OR 
+            //     SHL(TO_DWORD(Buffer[7]), USINT#24)
+            // );
+
+            Deserialize(4,Buffer,PayloadLength);
 
                              
             TotalPacketSize := 8 + TO_INT(PayloadLength);
@@ -449,6 +454,7 @@ CLASS TCP_StreamParser
         VAR_TEMP
             i : INT;
             UpperIndexBound : DINT;
+            lb : DINT;
         END_VAR
         
         PayloadReady := False; // Reset flag every cycle
@@ -457,9 +463,12 @@ CLASS TCP_StreamParser
         IF RxCount > 0 THEN
             // FIX 1: Dynamically match against the upper bound of the constant size (4095 index = 4096 size)
             IF (BufferLength + RxCount) <= (BUFFER_LENGTH + 1) THEN
-                FOR i := 0 TO RxCount - 1 DO
-                    Buffer[BufferLength + i] := RxTemp[LOWER_BOUND(RxTemp, 1) + TO_DINT(i)];
-                END_FOR;
+                lb := LOWER_BOUND(RxTemp, 1);
+                BlockMove(RxTemp,Buffer,TO_UDINT(lb),TO_UDINT(BufferLength),TO_UDINT(RxCount) );
+
+                // FOR i := 0 TO RxCount - 1 DO
+                //     Buffer[BufferLength + i] := RxTemp[LOWER_BOUND(RxTemp, 1) + TO_DINT(i)];
+                // END_FOR;
                 BufferLength := BufferLength + RxCount;
             ELSE
                 // Buffer Overflow Safety: Wipe pointer to avoid crashing the PLC PLC
@@ -494,9 +503,11 @@ CLASS TCP_StreamParser
 
             // If the magic marker was found deeper in the stream, slide buffer to align to it
             IF MarkerIndex > 0 THEN
-                FOR i := 0 TO (BufferLength - 1 - MarkerIndex) DO
-                    Buffer[i] := Buffer[MarkerIndex + i];
-                END_FOR;
+                BlockMove(Buffer,Buffer,TO_UDINT(MarkerIndex),UDINT#0,TO_UDINT(BufferLength - MarkerIndex) );
+
+                // FOR i := 0 TO (BufferLength - 1 - MarkerIndex) DO
+                //     Buffer[i] := Buffer[MarkerIndex + i];
+                // END_FOR;
                 BufferLength := BufferLength - MarkerIndex;
             END_IF;
 
@@ -506,12 +517,14 @@ CLASS TCP_StreamParser
             END_IF;
 
             // 3. EXTRACT LENGTH (little-endian UDINT from fixed magic frame)
-            PayloadLength := TO_DINT(
-                TO_DWORD(Buffer[4]) OR 
-                SHL(TO_DWORD(Buffer[5]), USINT#8) OR 
-                SHL(TO_DWORD(Buffer[6]), USINT#16) OR 
-                SHL(TO_DWORD(Buffer[7]), USINT#24)
-            );
+            // PayloadLength := TO_DINT(
+            //     TO_DWORD(Buffer[4]) OR 
+            //     SHL(TO_DWORD(Buffer[5]), USINT#8) OR 
+            //     SHL(TO_DWORD(Buffer[6]), USINT#16) OR 
+            //     SHL(TO_DWORD(Buffer[7]), USINT#24)
+            // );
+            Deserialize(4,Buffer,PayloadLength);
+
 
             TotalPacketSize := HEADER_SIZE + TO_INT(PayloadLength);
 
@@ -528,9 +541,11 @@ CLASS TCP_StreamParser
             END_IF;
 
             // 5. EXTRACT PAYLOAD
-            FOR i := 0 TO TO_INT(PayloadLength) - 1 DO
-                ExtractedPayload[i] := Buffer[HEADER_SIZE + i];
-            END_FOR;
+            BlockMove(Buffer,ExtractedPayload,TO_UDINT(HEADER_SIZE),UDINT#0,TO_UDINT(PayloadLength) );
+
+            // FOR i := 0 TO TO_INT(PayloadLength) - 1 DO
+            //     ExtractedPayload[i] := Buffer[HEADER_SIZE + i];
+            // END_FOR;
             
             ExtractedLength := TO_INT(PayloadLength);
             PayloadReady := True; 
@@ -546,9 +561,10 @@ CLASS TCP_StreamParser
             // 6. SLIDE STREAM BUFFER AHEAD
             BufferLength := BufferLength - TotalPacketSize;
             IF BufferLength > 0 THEN
-                FOR i := 0 TO (BufferLength - 1) DO
-                    Buffer[i] := Buffer[TotalPacketSize + i];
-                END_FOR;
+                BlockMove(Buffer,Buffer,TO_UDINT(TotalPacketSize),UDINT#0,TO_UDINT(BufferLength) );
+                // FOR i := 0 TO (BufferLength - 1) DO
+                //     Buffer[i] := Buffer[TotalPacketSize + i];
+                // END_FOR;
             END_IF;
 
             // FIX 5: Prevent infinite loops if a corrupted packet sets PayloadLength to 0
@@ -560,3 +576,5 @@ CLASS TCP_StreamParser
         END_WHILE;
     END_METHOD
 END_CLASS
+
+END_NAMESPACE

@@ -1,7 +1,7 @@
 USING AxUnit.Assert;
 NAMESPACE Siemens.AX.Quickstart
     {TestFixture}
-    CLASS BeltJointTest
+    CLASS ArrayTest
         VAR
             stamp: LINT;
             count :LINT := 0;
@@ -17,7 +17,7 @@ NAMESPACE Siemens.AX.Quickstart
             arr1[2] := 2;
             Equal(actual := arr1[0], expected := 1);
             Equal(actual := arr1[1], expected := 2);
-            Equal(actual := arr1[2], expected := 3);
+            Equal(actual := arr1[2], expected := 2);
         END_METHOD
     END_CLASS
 END_NAMESPACE
