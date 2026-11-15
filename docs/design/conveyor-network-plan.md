@@ -32,7 +32,7 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
-| 2p | **Data and functions** (design 15, reviews 30-34): belt control (every belt by name, a policy per belt, merges) apart from the load tracker (paths, eyes, loads, hand-overs), measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: the library - belt control with a policy per belt and a merge policy, apart from the load tracker; reviews 30-34; AxUnit 178); **2p.2 in progress**: `MergeDemo`'s tracker built from the layout (generated geometry, its hand-overs; validated: 25 belts compared, 0 errors); next its control |
+| 2p | **Data and functions** (design 15, reviews 30-34): belt control (every belt by name, a policy per belt, merges, the side inductions by slot and sync tracker) apart from the load tracker (paths, eyes, loads, hand-overs), measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: the library - belt control with a policy per belt and a merge policy, apart from the load tracker; reviews 30-34; AxUnit 178); **2p.2 in progress**: `MergeDemo`'s tracker built from the layout (generated geometry, its hand-overs; validated: 25 belts compared, 0 errors); next its control |
 | 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); 2c.2d (a first slot server) **taken into 2p.2** (the side merges as `Merge`s); then 2c.2c (routing), on the new library |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
@@ -444,7 +444,7 @@ warnings that are bugs failing the checks, the generated belt and slot tags
 as arrays, the older classes marked LEGACY (the library README's "which to
 use"). AxUnit 166.
 
-**2c.2d A first slot server (taken into step 2p.2, 2026-11-15: each side merge a local `Merge`, design review 34; the server below stays the plan for a remote one, 3a).** Since 2c.2b every side induction
+**2c.2d A first slot server (taken into step 2p.2, 2026-11-15, with the speed tracking of 3a.4: design review 35).** Since 2c.2b every side induction
 stops after its first load: on PLCSIM half the line stands, and routing
 (2c.2c) needs every induction's loads. So before routing, the simplest
 server that keeps the merges safe - the first part of 3a.3:
@@ -594,15 +594,40 @@ the layout match, tracking along under 20 mm, the gates, the panel).
 2. The side inductions' metering belts (`belt_2_a`, `belt_4_a`,
    `belt_3_a`): `GapPolicy` onto their sync sections, the banner gate their
    exit eye (`AnyBeamBlocked`).
-3. Each side merge a `Merge` with one feeder - the metering belt, its gate
-   the exit eye: the layout has **no eye at a side merge point**, so a load
-   let go at the gate still travels 1.70 m (sync section and cut belt, at
-   1.1547 m/s: 1.47 s) to the infeed. `blocked` is therefore the tracker's
-   prediction: a tracked load on the infeed within a pitch of where it will
-   be when ours arrives - `NearestLoad(track_infeed, mergeS - lead)` with
-   lead 1.47 m (the infeed's travel meanwhile), |distance| < pitch. This is
-   what 2c.2d (a first slot server) was for: the side inductions run again,
-   safely; the slot exchange of 2c.2b stays for a remote server (3a).
+3. **The side inductions by slot** (design 4.7 item 4, 4.8, review 35 -
+   not a `Merge`: a load joining the running infeed must land in a free
+   slot, at the infeed's speed along it). Each chain: the metering belt
+   `belt_N_a` (`GapPolicy` onto the section, the gate banner its exit
+   eye), the **sync section** `belt_N_b` .. `belt_N_e` and the mitred
+   `belt_N` (speed-controlled, 2.5 m/s max; one speed command for all of
+   them while the load is on any), its port on the infeed (2, 3, 4 m).
+   - **The server**, in this PLC: `SlotLine` for the infeed (its ports:
+     `belt_5_a`'s at 0 m, angle 0, and the three side ports), `SlotServe`
+     every scan, the demo's policy a function (first come; the straight
+     induction takes slots too);
+   - **a client per induction** (`belt_5_a`, `belt_2`, `belt_4`,
+     `belt_3`; the arrays' entries named by constants): a load at its gate
+     asks (`EarliestIn_ms` / `LatestIn_ms` from the section's length and
+     limits), waits there, tracks once granted, commits at the commit
+     point or stops there (`Missed`, the slot given back), `Landed` from
+     the tracker's hand-over onto the infeed;
+   - **the sync tracker**: the load's distance to the port from the
+     tracker, the slot's from the server (extrapolated by half the round
+     trip); `SyncTrackStep` (the ramp fed forward, a PID on the position
+     error, clamped to the drives' limits, reset per load) -> each sync
+     belt's `Speed_mps` by name; on its P-only case in lockstep with
+     `ConveyorSyncController`;
+   - AxUnit: the server (no overlapping grant whatever the policy asks, a
+     stop revokes, closed only after the report), the client against
+     scripted responses (a foreign id, wait, revoke, a torn entry, a stale
+     `Sample`, a miss), the tracker (meets a moving slot at its speed
+     within tolerance; clamps; no wind-up);
+   - the physics (`tools/test_plant_demo.py`): all four inductions on,
+     every load delivered, no collision at a merge, each induction's
+     landing error against its slot reported.
+
+   This is 3a.4 built here, in this PLC, in the new style; the PROFINET
+   exchange and the policies compared stay in 3a.
 4. The zone (start, stop, reset, safety, link) and the panel as data and
    functions (`Zone`, `Panel`), each belt's permit written by name; holds
    (a chute full, the plant stalled) as now.
@@ -686,7 +711,7 @@ an induction eye on every source carrier.
 - AxUnit and a lock-merge fixture: one load at a time, the next only after
   the safety distance, the policy's order kept.
 
-**3a.4 Induction by request (ST, design 4.8)**
+**3a.4 Induction by request (ST, design 4.8; built in step 2p.2 in the data-and-functions style, review 35)**
 - harden `ConveyorSyncController` first: validate `maxAccel`, clamp the
   command, guard a backwards step, reset per load; lockstep with
   belt_control's Python controller;
@@ -746,14 +771,15 @@ runs with no collision, and the validator passes it.
    `apax run monplc` and the 3D page's tag monitor; the tracked loads in
    its view "Tracked loads" (`sim_query.py tracking` for the summary).
 2. **2p.2** (next): the merge demo on the new library - control (every
-   belt by name, the metering belts gapping, each side merge a `Merge`
-   blocked by the tracker's prediction: the side inductions run again, what
-   2c.2d was for) and the tracker (named tracked belts and eyes, the
+   belt by name, the metering belts gapping, the side inductions by
+   slot - the server, a client per induction, the sync tracker driving each
+   sync section's speed (review 35; 3a.4 built here): the side inductions
+   run again, what 2c.2d was for) and the tracker (named tracked belts and eyes, the
    hand-overs in flow order); then **2p.3** measures it.
 3. **2c.2c**, **2c.3**: routing by destination on the tracked loads,
    checked against the physics with all four inductions.
-4. **3a.2-3a.5**: merges by schedule (the slot table, the policy, the speed
-   tracking on the first server).
+4. **3a**: the rest of merges by schedule - the lock for a merge module
+   (3a.3), the exchange over PROFINET, the policies compared (3a.5).
 5. Then 3b, 4, 5 as below.
 
 ## Later steps
