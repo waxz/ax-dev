@@ -32,6 +32,7 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
+| 2p | **Pilot: data and functions** (design 15, review 30): the carriers in plain structs and functions, measured against the current design | **next** (branch `pilot-data-functions`, from `conveyor-network`: the work committed 2026-11-15) |
 | 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); **2c.2d next** (a first slot server: grant when the merge point is free), then 2c.2c (routing) |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
@@ -514,6 +515,38 @@ the all-four run is reported. With routing, chute 1 takes its share: the
 line holds far less often (today every load goes to chute 2, which fills
 every ~25 s and holds the line 10 s).
 
+## Pilot: data and functions (next, branch `pilot-data-functions`)
+
+Design 15, review 30, Q31. Before 2c.2d: if the style is taken, the slot
+server and routing are written in it from the start, at no extra cost.
+
+**What.** The merge demo's carriers and their drives in the new style:
+- `TYPE Carrier` (its settings: path, ports, eyes, width, design speed; its
+  state: travel, eyes' edges, jam, full, drive command), `Eye`, `Link`;
+- `SenseCarrier`, `ActCarrier` (and the eye's `EyeUpdate`) as functions over
+  them; the path functions (`PoseAt`, `Locate`) on the path data;
+- `MergeLine`: `carriers : ARRAY[1..27] OF Carrier`, the index the
+  carrier's id and its tag arrays' index (no `Put`, `ICarrierScan`,
+  `Plant_TagIndex` mapping, `Network.Add` order); its geometry a data
+  table; `LoadManager` and the gates keep working (a carrier id is the
+  index);
+- `ContinuousCarrier` meanwhile a thin wrapper over the functions (the
+  sort demo and the AxUnit tests unchanged).
+
+**Measured, against branch `conveyor-network` (the code before the pilot):**
+
+| Measure | How |
+|---|---|
+| lines | `MergeLine` (hand-written), and the library slice (carrier, eye, network) |
+| concepts to add a belt | the types, functions and calls a programmer touches, listed |
+| time to add a belt | add one belt to the demo (geometry, link, drive, tag): steps and minutes |
+| nothing lost | AxUnit (166), `tools/test_plant_demo.py` (11, with `LayoutMatchTest`), the topology tests, `apax verify`'s checks |
+
+**Decision.** Go - clearly fewer lines and concepts, no test lost: the
+style goes into `docs/ax-design-guide.md`, the pilot branch is merged, and
+the rest of the network (loads, gates, zone) moves when its step touches it.
+No-go: the branch is dropped; the current design stays.
+
 ## Step 3a: merges by schedule (reviews 20-25; design 4.5, 4.7, 4.8)
 
 **Goal:** the merge demo's inductions merge without a collision, by a
@@ -584,6 +617,7 @@ runs with no collision, and the validator passes it.
 
 | Issue | Effect | Next |
 |---|---|---|
+| The work was not in version control (the last commit 2026-06-29) | months of work at risk of one mistake | **done 2026-11-15**: committed on branch `conveyor-network` (5 commits; not pushed); the simulator's tree is shared with another session and not committed yet |
 | The AX licence expired (2026-08-30); `apax update-license` is refused ("403, explicit deny") | here (this agent's environment) no `apax build` / `apax test` / `apax mon`: the checks are the language server, st_sim and the Python tests; the user builds with the system time set back (2026-11-14) | `apax login`, then `apax update-license`, when the subscription allows |
 | The PLC program on PLCSIM | rebuilt by the user with the code of 2c.1b (2026-11-14; contract `55257789`); a later I/O change needs a rebuild again | build and load after each I/O change (`apax run play` / `dlplc`, confirmed first); never edit `.apax` by hand (apax checks its command shims byte for byte) |
 | No lateral measurement after a side merge | the PLC places a merged load exactly along the infeed (`Locate`) but on its centre line across: the parcel, pushed in by the side belt and held by the guides, settles 40-120 mm off it (up to ~300 mm for the 0.2 s it is still sliding in) | a banner on the infeed after the merges, when routing or merging needs it |
@@ -606,13 +640,16 @@ runs with no collision, and the validator passes it.
    stop the PLC: the simulator stops the belts), monitored with
    `apax run monplc` and the 3D page's tag monitor; the tracked loads in
    its view "Tracked loads" (`sim_query.py tracking` for the summary).
-2. **2c.2d** (next): a first slot server (grant when the merge point is
-   free), so the side inductions run with their requests.
-3. **2c.2c**, **2c.3**: routing by destination on the tracked loads,
+2. **The pilot** (next): data and functions for the carriers, measured;
+   go or no-go (Q31).
+3. **2c.2d**: a first slot server (grant when the merge point is free), so
+   the side inductions run with their requests - in the style the pilot
+   decided.
+4. **2c.2c**, **2c.3**: routing by destination on the tracked loads,
    checked against the physics with all four inductions.
-4. **3a.2-3a.5**: merges by schedule (the slot table, the policy, the speed
+5. **3a.2-3a.5**: merges by schedule (the slot table, the policy, the speed
    tracking on the first server).
-5. Then 3b, 4, 5 as below.
+6. Then 3b, 4, 5 as below.
 
 ## Later steps
 

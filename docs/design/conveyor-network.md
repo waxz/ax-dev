@@ -39,6 +39,7 @@ layout.
 | 25 | **The exchange is two arrays**, `Requests` (each written by its induction) and `Responses` (written by the server), one entry per induction: one request per induction, an id the response echoes (and `IdCheck` against torn copies), states that only go forward, rewritten every scan; times relative, the round trip measured, so no common clock. The same arrays cross PLCs as **PROFINET cyclic data** (I-device transfer areas), not TCP (4.8.2) |
 | 26 | **Simpler for a PLC programmer** (evaluated against the design guide): routing is the program's **policy code** end to end (`CarrierDecision`, the leads and the actuator ownership removed; `LoadManager` gives `Leading` / `Trailing` / `SetRoute`); a path is **one segment** (`ConveyorPath` without lifts, joins, `PoseAt` / `Advance`); `ICarrier` has 7 methods (was 14); unused API removed (`Network.Upstream` / `LinkAt`, `LoadManager.FindArchived`, carrier kinds not built). The network code is 1 437 lines (was 1 873) (2.2, 4.4) |
 | 27 | **Operating against a simulator** (the PLCSIM runs, lessons in `docs/lessons-learned.md`): **hold is not stop** - waiting conditions (a full chute, the plant not moving) hold the zone's carriers with `Running` kept and resume by themselves, RUN blinking; faults, safety and a lost link stop (8, 11 S3, S9); a **heartbeat both ways** on the link (S9); plant events timed only while the plant moves, and the **travel measured from the plant** (drive speed or encoder) when it is available - the CPU's clock is not the plant's (3.4, Q30) |
+| 30 | **Data and functions, essential objects** (proposed 2026-11-15, piloted on branch `pilot-data-functions`): state in plain structs held in arrays, logic in functions over them, the **array index as the identity** everywhere (tags, carriers, links); a class only where it guards a protocol or rule, an interface only for real variety - to lower the learning curve for a PLC programmer and avoid the class traps met in AX (15, Q31) |
 | 29 | **Nothing by an order nobody checks** (a code review of the library and the merge demo, 2026-11-14): what a program refers to by number is checked - an **eye by the number it is given** (`AddEye(..., eye := EYE_GATE)`; a number twice refused, one skipped fails `Check`: 4.2), a **load by its slot and its `Id`** (`IsLoad`: a slot is reused once its load finishes; 5.5); a load's place along its carrier computed in **one place** (`LoadManager`); a line holds its carriers **in one list** (`ICarrierScan`: registered once, `Sense` / `Act` / the drives in loops) and **one scan sequence** for the PLC and the tests (`MergeLine.Cycle`: 9); the programmed topology is **compared with the layout in a test**, which also counts what it compared and checks each named eye at its sensor (7.2: a refactor had made the comparison compare nothing, without an error); the checks **fail on the warnings that are bugs** here (a class copied where a reference was meant, a field hidden by a parameter); the generated tags **as arrays** for kinds a program loops over (belts, tracked loads; `Plant_TagIndex`); the older classes are marked **LEGACY** (12) |
 | 28 | **Tracking against the plant** (plan 2c, built and measured against the simulator): a carrier's travel comes from the drive's **position feedback** (counts x a scale), converted by the program with one function per drive mode (`AxDev.Math` `drive_feedback.st`), the scale the program's constant - no clock in the travel (3.4); a load has a **width and a place across** (`Lateral_um`), a pose in the plant (`ConveyorPath.PoseAt`) and is handed over at a **side port where it is in the plant** (`Locate`); an IR eye measures one dimension, a **laser banner** two (`BannerGauge`, on the load's own travel), each **gate re-places** the load; an edge is taken **between two scans** and an eye's own width taken off (3.3); the simulator **checks every tracked load** against its parcel at the step the PLC saw (5.6); the **first induction controller**: request, the exchange's rules, hold until a fresh grant (4.8.3; `Rank`, not `Priority`: reserved in AX) |
 
@@ -1880,6 +1881,11 @@ easiest place to trade memory for history.
 
 ## 14. Open questions
 
+31. **Q31 the programming style** (review 30): data and functions with
+    essential objects (15), or the object-oriented network as built?
+    **To be decided by the pilot** (plan, "Pilot: data and functions"):
+    measured against branch `conveyor-network`.
+
 Answered: Q1-Q10, Q13-Q26 (reviews 4-12). Left for later (review 12):
 - Q27 (archive size) and Q28 (target CPU): capacities stay `CONSTANT`s, sized
   when the plant and the CPU are known.
@@ -1897,3 +1903,70 @@ Deferred: Q11 (AGV control), Q12 (direct axis control).
 
 29. **Q29 start:** begin with migration step 1, the validation workflow
     (`tools/plant_topology.py` and the lockstep harness), then step 2?
+
+## 15. Programming style: data and functions, essential objects (review 30, piloted)
+
+**Why.** A PLC program is a loop over data: read the inputs, compute, write
+the outputs, keep a little state. A PLC programmer from TIA Portal thinks in
+that shape - data blocks and user types for data, FCs for logic, FBs where
+something must remember. The network library so far is object-oriented
+(`ContinuousCarrier`, `Network` holding interface references, `ICarrierScan`,
+`Put` registration, `Plant_TagIndex`): about 15 concepts before a first
+line, and AX-specific traps met on the way (a class is no `VAR_INPUT`; an
+in/out class stored in an interface may be a copy; st_sim has no
+`REF_TO`, so an interface grew drive methods only so a loop could reach
+them). Review 30 proposes the style below; a pilot decides it (plan,
+"Pilot: data and functions").
+
+**The style.**
+
+| What | Is | Example |
+|---|---|---|
+| state and settings | a `TYPE ... STRUCT` (a user type), held in arrays in one place | `Carrier`, `Eye`, `Load`, `Link`; `line.carriers : ARRAY[1..N] OF Carrier` |
+| logic | a `FUNCTION` taking its data `VAR_IN_OUT` (or `VAR_INPUT`) and returning a result | `SenseCarrier(c, feedback, now)`, `ActCarrier(c, permit) : DriveCommand`, `AdvanceLoads(loads, carriers, links, now)` |
+| a pure calculation | a `FUNCTION` of values only | `TravelFromCounts`, `PoseAt(path, s)`, `EyeEdge` |
+| identity | **the array index**, the same in the tags (tag arrays), the carriers, the links and the loads' `Carrier` | carrier 7 is `tags.beltVfdCommands[7]` and `line.carriers[7]` |
+| the line | a data table (paths, eyes, links: generatable from the layout) plus the program's hand-written policy (routing stays programmed, 4.4) | `MergeLine` = its table + `TrackLoads`, `RouteLoads` |
+| a class | **only** where it guards a protocol or rule the caller must not break, or holds a resource | the TCP link and frame parser, the slot exchange / `InductionController`, `ScanMetrics` |
+| an interface | **only** for real variety behind one call | several drive protocols behind `IDrive` (design 3.2) |
+
+A scan is then a few loops:
+
+```
+FOR i := 1 TO N DO SenseCarrier(line.carriers[i], tags.beltDriveFeedbacks[i], now); END_FOR;
+TrackLoads(line, tags, now);          // inductions, gates, AdvanceLoads
+RouteLoads(line);                     // the program's policy
+FOR i := N TO 1 BY -1 DO
+    tags.beltVfdCommands[i] := ActCarrier(line.carriers[i], Permit(line, i));
+END_FOR;
+```
+
+**Rules.**
+- One data type per thing; its settings and its state in separate parts
+  (`Carrier.Setting`, `Carrier.State`) so a long struct does not become a
+  bag; the program writes settings at `Configure` only (a naming and review
+  rule: ST cannot make a field read-only).
+- A function's inputs and outputs are its parameters: no hidden globals; a
+  function that needs the line takes it `VAR_IN_OUT`.
+- Handles: a carrier, an eye, a link by its index (given, not by the order
+  of calls: review 29); a load by its slot and `Id` (5.5).
+- The whole line's state in one global (`line`), monitored by name.
+- Tested as data: a function with a struct in and out, in AxUnit and in
+  lockstep with Python.
+
+**What it costs.** Encapsulation is weaker: any code can write a carrier's
+state (as today's public fields already allow). A migration of the network
+library (about 2 200 lines and 1 500 of tests), `MergeLine` and
+`plant_topology.py` (it reads class instances) - done slice by slice, with
+the classes as thin wrappers over the functions meanwhile, so nothing breaks
+in between.
+
+**The decision** (Q31): the pilot converts the carriers and their drives of
+the merge demo, then measures against the code before it (branch
+`conveyor-network`): lines of the line's code and of the library slice, the
+concepts a programmer must know to add a belt, the time to add a belt to the
+demo, and every existing test passing (AxUnit, `test_plant_demo` with
+`LayoutMatchTest`). Go: clearly fewer lines and concepts, no test lost - the
+style becomes the rule (`docs/ax-design-guide.md`) and new work (the slot
+server, routing) is written in it. No-go: the pilot branch is dropped and
+the current design, with the checks of review 29, stays.
