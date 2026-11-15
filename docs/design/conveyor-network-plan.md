@@ -671,7 +671,18 @@ the layout match, tracking along under 20 mm, the gates, the panel).
            and its car is granted the ramp's time from the port - it
            arrives slower but on its car (it missed over and over before).
         With every source at 2 s (180 s): 149 loads, no miss, within 26 mm
-        of their car's centre, 0.80 m apart on the infeed.
+        of their car's centre, 0.80 m apart on the infeed;
+     7. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
+        diverter meeting a line at an angle runs the line's speed /
+        cos(angle), so its speed along the line is the line's - a side
+        induction's whole chain (metering belt, sync section, the mitred
+        belt), the wheels and the belt after them (30 degrees: 1.1547 x;
+        2.309 m/s on a 2 m/s line). `merge_demo.json` had the metering
+        belts, `belt_2`, `belt_7` and the wheels off (1.0 / 1.414 m/s);
+        corrected, and the simulator's Check Layout reports a mismatch
+        (`side_speeds.py`) - and that the metering belts' drives (1.5 m/s)
+        could not run a 2 m/s line's 2.309. The AX program takes these
+        speeds from the line's (a `Belt`'s `DesignSpeed_mps`), not by hand.
         Held across the joint instead (the first version), the load's
         place was uncertain - the metering belt ramps down over about 0.2 m
         after the gate sees it - and its length came mid-ramp: the landings
