@@ -601,10 +601,16 @@ the layout match, tracking along under 20 mm, the gates, the panel).
    eye), the **sync section** `belt_N_b` .. `belt_N_e` and the mitred
    `belt_N` (speed-controlled, 2.5 m/s max; one speed command for all of
    them while the load is on any), its port on the infeed (2, 3, 4 m).
-   - **The server**, in this PLC: `SlotLine` for the infeed (its ports:
-     `belt_5_a`'s at 0 m, angle 0, and the three side ports), `SlotServe`
-     every scan, the demo's policy a function (first come; the straight
-     induction takes slots too);
+   - **The server**, in this PLC: the infeed's slots a **train** (review
+     36) - **built (2026-11-15)**: `SlotTrain` (cars of 1.2 m along the
+     infeed's 8 m), `TrainAdvance` every scan by the infeed's
+     `ScanTravel_um` (its measured speed integrated), `TrainServe` over the
+     clients' array of `SlotClient` (ports: `belt_5_a`'s at 0 m, the three
+     side ports at 2, 3, 4 m), first come first served, each the nearest
+     free car in its lead window; AxUnit `TrainTest` (the cars a pitch apart
+     over 20 m, the start covered, none past the end; a grant, a wait for
+     the next car, a landing, two misses, an occupied car never granted
+     again);
    - **a client per induction** (`belt_5_a`, `belt_2`, `belt_4`,
      `belt_3`; the arrays' entries named by constants): a load at its gate
      asks (`EarliestIn_ms` / `LatestIn_ms` from the section's length and
