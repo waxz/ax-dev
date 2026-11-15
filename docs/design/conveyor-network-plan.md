@@ -659,7 +659,19 @@ the layout match, tracking along under 20 mm, the gates, the panel).
            there until granted, then the tracker drives it into its car;
         c. meanwhile the **metering belt holds the next load short of the
            gate** (its stopping distance before it), tracked from the
-           induct eye.
+           induct eye;
+        d. a load that **reaches the gate while another waits** (a single
+           belt such as `belt_5_a`, or parcels close together) **waits on
+           it - no error, and the waiting load's request is not blocked**:
+           its detection ends when it has crossed (the user; blocking the
+           request on it stalled the straight induction);
+        e. a load at rest **too close to the port for the whole ramp**
+           (0.75 v^2 / a; a load carried along behind the one ahead on a
+           single belt) ramps to the speed it can reach, sqrt(4 a d / 3),
+           and its car is granted the ramp's time from the port - it
+           arrives slower but on its car (it missed over and over before).
+        With every source at 2 s (180 s): 149 loads, no miss, within 26 mm
+        of their car's centre, 0.80 m apart on the infeed.
         Held across the joint instead (the first version), the load's
         place was uncertain - the metering belt ramps down over about 0.2 m
         after the gate sees it - and its length came mid-ramp: the landings
