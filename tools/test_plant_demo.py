@@ -57,6 +57,9 @@ LAYOUT = "merge_demo.json"
 MONITOR = ROOT / "tests" / "plant-demo" / "monitor" / "plant_demo.mon"
 SCAN_S = 0.02
 BELTS = 25
+# merge_demo.json's line speed (m/s; the belts at 30 degrees: / cos 30). What a scan samples
+# moves this far per scan, so the tracking limits set at 1 m/s grow with it.
+LINE_MPS = 2.0
 
 
 def simulator_ready() -> str:
@@ -395,7 +398,7 @@ class TcpLinkTest(unittest.TestCase):
         press("panel_start")
         self.assertTrue(wait_for(lambda: all(b.run for b in c.belts), 10), "START over the link runs every belt")
         with lock:
-            self.assertAlmostEqual(next(b for b in c.belts if b.id == "belt_2").frequency, 40.83, places=1)
+            self.assertAlmostEqual(next(b for b in c.belts if b.id == "belt_2").frequency, 46.19, places=1)
             self.assertTrue(next(l for l in c.leds if l.id == "panel_run").isOn)
         # the heartbeat both ways: the PLC sees the simulator's move, the simulator the PLC's
         self.assertEqual(str(last("heartbeat.PeerAlive")).upper(), "TRUE")
@@ -581,10 +584,16 @@ class TrackingTest(unittest.TestCase):
         after = straight[1:] + bend
         self.assertTrue(all(errors.get(n) for n in after), sorted(errors))
         per = {n: round(worst(errors, (n,)), 1) for n in straight + bend}
-        self.assertLess(worst(errors, straight + bend), 20.0, f"along the travel, every measured load: {per}")
-        self.assertLess(worst(errors, bend, 1), 20.0, "across, on the curve and after it (no drift outward)")
+        self.assertLess(worst(errors, straight + bend), 20.0 * LINE_MPS,
+                        f"along the travel, every measured load: {per}")
+        # across on the curve: at 1 m/s the loads stay centred (within 20 mm); at 2 m/s on its 1 m
+        # radius the sideways pull (v^2 / r = 4 m/s^2, near what friction holds) slides them out to the
+        # outer guide - the plant, not the tracker: the PLC cannot see it. Within the belt (half its
+        # width, 250 mm) is what the tracker can promise there.
+        self.assertLess(worst(errors, bend, 1), 20.0 if LINE_MPS <= 1.0 else 250.0,
+                        "across, on the curve and after it")
         lengths = shape_errors(report, line, "length", "LengthKnown")
-        self.assertLess(max(lengths), 25.0, "the IR eye's length (its 50 mm spot taken off)")
+        self.assertLess(max(lengths), 25.0 * LINE_MPS, "the IR eye's length (its 50 mm spot taken off)")
         delivered = e.delivered.get("chute_2", 0)
         self.assertGreaterEqual(delivered, 3)
         self.assertLessEqual(abs(int(line["loads"]["Finished"]) - delivered), 1, "every parcel a load, to its chute")
@@ -602,15 +611,16 @@ class TrackingTest(unittest.TestCase):
         lengths = shape_errors(report, line, "length", "LengthKnown")
         pitch = banner_pitch_mm(e.config, "belt_2_gate")
         self.assertLess(max(widths), pitch + 5.0, f"the banner's width: within a pitch ({pitch:g} mm)")
-        self.assertLess(max(lengths), 25.0, "the banner's length")
+        self.assertLess(max(lengths), 25.0 * LINE_MPS, "the banner's length")
         # across: where the banner saw it - to half a beam pitch (its centre: (first + last beam) / 2)
         self.assertLess(worst(errors, chain, 1, measured_across=True), 25.0, "across: where the banner saw it")
         self.assertLess(worst(errors, ("belt_2_a",)), 20.0, "along, before the speed change")
-        # The sync section runs 15 % faster than the metering belt: the simulator's parcels take it up
-        # by friction (handoff "friction": 2 mm of slip); onto the infeed at 30 degrees the PLC hands
-        # the load over where it is in the plant (LoadManager.Advance: Locate at a side port).
+        # The side chain runs at one speed (the line's / cos 30); the simulator's parcels take each
+        # hand-off by friction (2 mm of slip); onto the infeed at 30 degrees the PLC hands the load
+        # over where it is in the plant (LoadManager.Advance: Locate at a side port). The limit grows
+        # with the line's speed (what a scan samples moves further).
         slip = worst(errors, chain + ("infeed", "wheels", "belt_out", "curve", "belt_6"))
-        self.assertLess(slip, 20.0, "along, after the speed change and the merge")
+        self.assertLess(slip, 20.0 * LINE_MPS, "along, after the merge")
         print(f"\nside induction: {int(line['Gauged'])} banner passes, width max {max(widths):.1f} mm, "
               f"length max {max(lengths):.1f} mm; along on belt_2_a {worst(errors, ('belt_2_a',)):.1f} mm, "
               f"after the speed change and the merge {slip:.1f} mm")
@@ -684,6 +694,11 @@ class PanelDemoTest(unittest.TestCase):
         import devices
         b = Bench(with_physics=True)
         c, e = b.c, b.e
+        # the layout's chutes delete their loads (never full); this test fills chute 2 to see the
+        # PLC hold the line (design D5): its own copy counts them, full at its capacity of 12
+        for sink in c.sinks:
+            if sink.id == "chute_2":
+                sink.fillMode = "count"
         self.assertEqual(b.frames.call("Configure"), 0)
         b.frames["Line"]["UseScheduler"] = False                # the side inductions unscheduled (no slot server)
         buttons = {x.id: x for x in c.buttons}
@@ -732,8 +747,8 @@ class PanelDemoTest(unittest.TestCase):
         self.assertEqual(sorted(moving()), sorted(x.id for x in c.belts), "every belt runs")
         self.assertTrue(lamps["panel_run"].isOn)
         belt_2 = next(x for x in c.belts if x.id == "belt_2")
-        self.assertAlmostEqual(belt_2.frequency, 40.83, places=1)             # 1.1547 m/s in Hz (50 Hz = 1.414 m/s)
-        self.assertAlmostEqual(belt_2.actualSpeed, 1.1547, places=2)
+        self.assertAlmostEqual(belt_2.frequency, 46.19, places=1)             # 2.3094 m/s in Hz (50 Hz = 2.5 m/s)
+        self.assertAlmostEqual(belt_2.actualSpeed, 2.3094, places=2)
         # loads delivered (no routing yet: the wheels stay straight on, every load to chute 2)
         run(35.0)
         self.assertGreaterEqual(e.delivered.get("chute_2", 0), 4, dict(e.delivered))
@@ -755,6 +770,7 @@ class PanelDemoTest(unittest.TestCase):
         self.assertTrue(run_until(lambda: not chute_2.full, 20.0), "chute 2 empties")
         run(3.0)
         self.assertEqual(len(moving()), BELTS, "runs on by itself")
+        chute_2.fillMode = "delete"                                           # the layout's: never full again
         self.assertFalse(line["zone"]["Faulted"])
         # STOP: everything stops, nothing more is delivered
         press("panel_stop")

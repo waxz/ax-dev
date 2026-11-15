@@ -111,10 +111,11 @@ NAMESPACE AxDev.Tests.PlantDemo.Tests
             THIS.Press(line := line2, tags := tags2, start := TRUE, stop := FALSE, reset := FALSE);
             Equal(actual := THIS.AllRun(tags := tags2), expected := TRUE);
             Equal(actual := tags2.panel_run, expected := TRUE);
-            Equal(actual := tags2.beltVfdCommands[ix.infeed].speed, expected := REAL#1.0);
-            Equal(actual := tags2.beltVfdCommands[ix.belt_2_b].speed, expected := REAL#1.1547);
-            Equal(actual := tags2.beltFreqCommands[ix.belt_2].frequency > REAL#40.82
-                            AND tags2.beltFreqCommands[ix.belt_2].frequency < REAL#40.84, expected := TRUE);   // 1.1547 m/s
+            Equal(actual := tags2.beltVfdCommands[ix.infeed].speed, expected := REAL#2.0);
+            Equal(actual := tags2.beltVfdCommands[ix.belt_2_b].speed, expected := REAL#2.3094);   // 30 degrees: 2 / cos 30
+            Equal(actual := tags2.beltVfdCommands[ix.belt_2_a].speed, expected := REAL#2.3094);   // the metering belt too
+            Equal(actual := tags2.beltFreqCommands[ix.belt_2].frequency > REAL#46.18
+                            AND tags2.beltFreqCommands[ix.belt_2].frequency < REAL#46.20, expected := TRUE);   // 2.3094 m/s
             THIS.Press(line := line2, tags := tags2, start := FALSE, stop := TRUE, reset := FALSE);
             Equal(actual := THIS.NoneRun(tags := tags2), expected := TRUE);
             Equal(actual := tags2.beltVfdCommands[ix.infeed].speed, expected := REAL#0.0);

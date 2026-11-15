@@ -34,9 +34,9 @@ NAMESPACE AxDev.Tests.PlantDemo
     CLASS PUBLIC FINAL MergeLine
         VAR CONSTANT PUBLIC
             Z_M : LREAL := LREAL#0.75;                  // the belts' top (the simulator's BELT_TOP)
-            V_MAIN_MPS : REAL := REAL#1.0;
-            V_SYNC_MPS : REAL := REAL#1.1547;           // 1 m/s along the infeed at 30 degrees (1 / cos 30)
-            HZ_PER_MPS : REAL := REAL#35.360679;        // the belt commanded in Hz (belt_2): 50 Hz = 1.414 m/s: 40.8 Hz
+            V_MAIN_MPS : REAL := REAL#2.0;
+            V_SYNC_MPS : REAL := REAL#2.3094;           // the belts at 30 degrees: 2 m/s along the infeed (2 / cos 30)
+            HZ_PER_MPS : REAL := REAL#20.0;             // the belt commanded in Hz (belt_2): 50 Hz = 2.5 m/s: 46.2 Hz
             // the drives' position feedback: every belt has a measuring wheel of 10 000 counts per metre
             // (the simulator's countsPerM), so one scale; on a real line: each belt's measured value
             BELT_UM_PER_COUNT : LREAL := LREAL#100.0;
@@ -409,19 +409,19 @@ NAMESPACE AxDev.Tests.PlantDemo
         /// (Width_m's default).
         METHOD PRIVATE List
             THIS.Put(carrier := belt_5_a, speed := V_MAIN_MPS, side := SIDE_NONE, drive := ix.belt_5_a);
-            THIS.Put(carrier := belt_2_a, speed := V_MAIN_MPS, side := SIDE_2, drive := ix.belt_2_a);
+            THIS.Put(carrier := belt_2_a, speed := V_SYNC_MPS, side := SIDE_2, drive := ix.belt_2_a);
             THIS.Put(carrier := belt_2_b, speed := V_SYNC_MPS, side := SIDE_2, drive := ix.belt_2_b);
             THIS.Put(carrier := belt_2_c, speed := V_SYNC_MPS, side := SIDE_2, drive := ix.belt_2_c);
             THIS.Put(carrier := belt_2_d, speed := V_SYNC_MPS, side := SIDE_2, drive := ix.belt_2_d);
             THIS.Put(carrier := belt_2_e, speed := V_SYNC_MPS, side := SIDE_2, drive := ix.belt_2_e);
             THIS.Put(carrier := belt_2, speed := V_SYNC_MPS, side := SIDE_2, drive := ix.belt_2, hz := TRUE);
-            THIS.Put(carrier := belt_4_a, speed := V_MAIN_MPS, side := SIDE_4, drive := ix.belt_4_a);
+            THIS.Put(carrier := belt_4_a, speed := V_SYNC_MPS, side := SIDE_4, drive := ix.belt_4_a);
             THIS.Put(carrier := belt_4_b, speed := V_SYNC_MPS, side := SIDE_4, drive := ix.belt_4_b);
             THIS.Put(carrier := belt_4_c, speed := V_SYNC_MPS, side := SIDE_4, drive := ix.belt_4_c);
             THIS.Put(carrier := belt_4_d, speed := V_SYNC_MPS, side := SIDE_4, drive := ix.belt_4_d);
             THIS.Put(carrier := belt_4_e, speed := V_SYNC_MPS, side := SIDE_4, drive := ix.belt_4_e);
             THIS.Put(carrier := belt_4, speed := V_SYNC_MPS, side := SIDE_4, drive := ix.belt_4);
-            THIS.Put(carrier := belt_3_a, speed := V_MAIN_MPS, side := SIDE_3, drive := ix.belt_3_a);
+            THIS.Put(carrier := belt_3_a, speed := V_SYNC_MPS, side := SIDE_3, drive := ix.belt_3_a);
             THIS.Put(carrier := belt_3_b, speed := V_SYNC_MPS, side := SIDE_3, drive := ix.belt_3_b);
             THIS.Put(carrier := belt_3_c, speed := V_SYNC_MPS, side := SIDE_3, drive := ix.belt_3_c);
             THIS.Put(carrier := belt_3_d, speed := V_SYNC_MPS, side := SIDE_3, drive := ix.belt_3_d);
@@ -432,7 +432,7 @@ NAMESPACE AxDev.Tests.PlantDemo
             THIS.Put(carrier := belt_out, speed := V_MAIN_MPS, side := SIDE_NONE, drive := ix.belt_out);
             THIS.Put(carrier := curve, speed := V_MAIN_MPS, side := SIDE_NONE, drive := ix.curve);
             THIS.Put(carrier := belt_6, speed := V_MAIN_MPS, side := SIDE_NONE, drive := ix.belt_6);
-            THIS.Put(carrier := belt_7, speed := V_MAIN_MPS, side := SIDE_NONE, drive := ix.belt_7);
+            THIS.Put(carrier := belt_7, speed := V_SYNC_MPS, side := SIDE_NONE, drive := ix.belt_7);
             THIS.Put(carrier := chute1, speed := REAL#0.0, side := SIDE_NONE, drive := NO_DRIVE);
             THIS.Put(carrier := chute2, speed := REAL#0.0, side := SIDE_NONE, drive := NO_DRIVE);
         END_METHOD
