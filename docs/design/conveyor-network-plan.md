@@ -559,7 +559,8 @@ routing are written in the style from the start.
   (stride scheduling on each feeder's `Share`; a tie round the inputs; an
   idle feeder starts from the merge's pass), no turn while the receiver is
   `blocked` at the merge point; `merge.st` (`Merge`, `MergeFeeder`,
-  `MergeDecide`). `MergeTest`, 30 s saturated with three feeders: never two
+  `MergeDecide`; the feeders **one array**, `MergePolicy(merge, feeders,
+  ...)` running over it - two, three or more feeders, the user). `MergeTest`, 30 s saturated with three feeders: never two
   loads going at once, every turn a pitch after the last, the turns even
   (within one); a feeder of Share 2.0 gets twice the turns (within two), the
   other is not starved; none while blocked. (Longest weighted wait was tried
@@ -568,8 +569,9 @@ routing are written in the style from the start.
 - **2p.2 the merge demo on it**: `MergeLine` in two parts - **control**
   (every belt a named `Belt` with its policy - the side inductions'
   metering belts `GapPolicy` onto their sync sections, each side merge onto
-  the infeed a `Merge` (its side feeder, `blocked` while a load on the
-  infeed is within a pitch of the merge point: the tracker's `NearestLoad`),
+  the infeed a `Merge` (its feeders' array: the side's cut belt; `blocked`
+  while a load on the infeed is within a pitch of the merge point: the
+  tracker's `NearestLoad`),
   the others plain - its permit written by name; the chutes' `ChuteBin`;
   the zone and the panel) and **the tracker** (the named
   `TrackedBelt`s and `Eye`s with the layout's names, the hand-overs written

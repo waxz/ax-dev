@@ -116,7 +116,9 @@ keep the concepts few and avoid the class traps of AX (a class is no
 state are a `TYPE ... STRUCT`, kept apart in it; each piece of equipment is
 a named variable of it, named as in the layout (`belt_2_a : Belt`),
 monitored by name. Arrays only for anonymous, interchangeable slots (the
-loads on a carrier, display slots), never for named equipment (review 31).
+loads on a carrier, display slots), and for a group of equipment that one
+policy runs over (a merge's feeders: review 34), its entries named by
+constants; never as a lookup table of the plant (review 31).
 
 **P2 (MUST) Logic in functions.** A `FUNCTION` takes its data as
 parameters (`VAR_IN_OUT` for what it updates) and returns its result: no
@@ -132,7 +134,8 @@ HandOver(fromBelt := track_belt_2_a, toBelt := track_belt_2_b);
 
 **P3 (MUST) One identity: the name.** A carrier, an eye, a gate is its
 variable's name, the layout's; nothing is reached by a number that the
-order of calls implies (review 29). A load is its `Id`. The flow is written
+order of calls implies (review 29). In a group's array (P1) an entry is
+named by a constant the program gives (`merge_out_feeders[FEED_B]`). A load is its `Id`. The flow is written
 out by name in the load tracker (`HandOver(fromBelt, toBelt)`), not held in a topology
 object; a belt's control knows no flow and no geometry (review 32).
 

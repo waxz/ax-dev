@@ -16,13 +16,18 @@ USING System.Math;          // MAX
 //            eye just upstream of it, or the tracker): a feeder joining a
 //            moving line cannot see the loads already on it
 //
-// Every merge is a named variable, its feeders named belts with an input
-// number given in the call (1, 2, ...: the merge's own numbering). Per scan,
-// after the belts' BeltSense and before their BeltAct:
+// A merge's feeders are one array (two, three or more belts): the policy, and
+// the feeders' own control, run over that array. Every scan, after the
+// feeders' BeltSense and before their BeltAct:
 //
-//   MergeFeeder(merge := merge_infeed, feeder := belt_2, input := 1);
-//   MergeFeeder(merge := merge_infeed, feeder := belt_4, input := 2);
-//   MergeDecide(merge := merge_infeed, receiverTravel_um := infeed.Travel_um, blocked := infeed_window);
+//   merge_out_feeders : ARRAY[1..3] OF Belt;      // 1 belt_a, 2 belt_b, 3 belt_c
+//   FOR i := 1 TO 3 DO BeltSense(belt := merge_out_feeders[i], now_ns := now); END_FOR;
+//   MergePolicy(merge := merge_out, feeders := merge_out_feeders,
+//               receiverTravel_um := belt_out.Travel_um, blocked := out_window);
+//   FOR i := 1 TO 3 DO BeltAct(belt := merge_out_feeders[i], permit := run); END_FOR;
+//
+// A feeder's input number at the merge is its place in the array (the first
+// element 1). (MergePolicy is MergeFeeder for each feeder, then MergeDecide.)
 //
 // A feeder holds its load at its end until its turn (its Hold), then runs and
 // hands it on; a turn given in MergeDecide is acted on in the next scan.
@@ -121,6 +126,26 @@ NAMESPACE AxDev.Logistics.Line
         END_IF;
         merge.Best := INT#0;                    // the next scan's candidates
         merge.BestPass := LREAL#0.0;
+    END_FUNCTION
+
+    /// A merge's policy over its feeders (an array: two, three or more): every
+    /// scan, after the feeders' BeltSense, before their BeltAct.
+    FUNCTION MergePolicy
+        VAR_IN_OUT
+            merge : Merge;
+            feeders : ARRAY[*] OF Belt;
+        END_VAR
+        VAR_INPUT
+            receiverTravel_um : LINT;           // the receiving belt's Travel_um
+            blocked : BOOL := FALSE;            // the receiver is busy at the merge point
+        END_VAR
+        VAR_TEMP
+            i : DINT;
+        END_VAR
+        FOR i := LOWER_BOUND(feeders, 1) TO UPPER_BOUND(feeders, 1) DO
+            MergeFeeder(merge := merge, feeder := feeders[i], input := TO_INT(i - LOWER_BOUND(feeders, 1) + DINT#1));
+        END_FOR;
+        MergeDecide(merge := merge, receiverTravel_um := receiverTravel_um, blocked := blocked);
     END_FUNCTION
 
 END_NAMESPACE
