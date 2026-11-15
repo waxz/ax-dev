@@ -1,0 +1,27 @@
+# The simulator exchange end to end: SimExchangeDemo (TCP client, stream parser,
+# codec, layout check, three stations, Foxglove report) against the conveyor
+# simulator. See docs/testing.md.
+name: axdev-test-sim-exchange
+version: 0.1.0
+type: app
+author: waxz
+description: >-
+  Integration test: the PLC side of the conveyor simulator exchange.
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/system-serde": ^10.4.16
+  "@ax/system-bitaccess": ^10.4.16
+  "@ax/system-timer": ^10.4.16
+  "@ax/simatic-communication": ^11.0.2
+  axdev-communication: ^0.1.0
+  axdev-sim-exchange: ^0.1.0

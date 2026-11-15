@@ -1,0 +1,55 @@
+# AxDev.Tests.SimExchange.SimExchangeDemo, bound as P2 (tests/sim-exchange/src/config.st).
+# apax mon --target <PLC IP> -i ./monitor/sim_exchange_demo.mon --continuous ...
+
+# Simulator connection (TcpClient)
+P2.tcpClient.IsConnected
+P2.tcpClient.ConnectAttemptCount
+P2.tcpClient.ConnectErrorCount
+P2.tcpClient.LastConnectStatus
+P2.tcpClient.LinkLostCount
+P2.tcpClient.SendDoneCount
+P2.tcpClient.SendErrorCount
+P2.tcpClient.LastSendStatus
+P2.tcpClient.DroppedSendCount
+P2.tcpClient.ReceiveCount
+P2.tcpClient.ReceiveErrorCount
+P2.tcpClient.LastReceiveStatus
+
+# Frames and layout check
+P2.LayoutChecked
+P2.LayoutOk
+P2.LinkOk
+P2.InputFrameCount
+P2.InputSizeErrorCount
+P2.OtherFrameCount
+P2.OutputFrameCount
+P2.parser.PayloadReadyCount
+P2.codec.DroppedPackCount
+
+# Stations
+P2.station1.Running
+P2.station1.Error
+P2.station2.Running
+P2.station2.Error
+P2.station3.Running
+P2.station3.Error
+
+# The messages (generated STRUCTs)
+P2.simIn
+P2.simOut.led_1_1_1
+P2.simOut.led_1_1_2
+P2.simOut.led_1_1_3
+P2.simOut.belt_1_1_1
+P2.simOut.belt_1_2_1
+P2.simOut.belt_1_3_1
+
+# Foxglove bridge reporting
+P2.ReportToBridge
+P2.reporter.IsConnected
+P2.reporter.FieldListDue
+P2.reporter.SentCount
+P2.reporter.DroppedCount
+P2.rec.Overflow
+P2.rec.FieldCount
+P2.rec.ValuesLength
+LayoutMismatches
