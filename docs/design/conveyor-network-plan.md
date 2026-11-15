@@ -32,7 +32,7 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
-| 2p | **Data and functions, first slice** (design 15, reviews 30-31): named carriers, eyes, loads riding in their carrier and `HandOver` calls instead of a network, measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: `src/line`, belt control apart from load tracking with a control policy per belt, reviews 32-33; AxUnit 176), **2p.2 next** (the merge demo on it) |
+| 2p | **Data and functions, first slice** (design 15, reviews 30-31): named carriers, eyes, loads riding in their carrier and `HandOver` calls instead of a network, measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: `src/line`, belt control apart from load tracking, a control policy per belt and a merge policy, reviews 32-34; AxUnit 178), **2p.2 next** (the merge demo on it) |
 | 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); **2c.2d next** (a first slot server: grant when the merge point is free), then 2c.2c (routing) |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
@@ -553,12 +553,25 @@ routing are written in the style from the start.
   measures its travel and the tracker reads it (`TrackTravel(belt,
   travel_um)`). `LineTest` 10 tests (the gap: the second load leaves exactly
   a pitch after the first; the index: a pitch per load, held full, released
-  runs out). AxUnit 176.
+  runs out). AxUnit 176. **Then review 34** (the user): a merge policy for
+  several feeders onto one belt - a lock (one turn at a time, until the load
+  has left its feeder), a pitch on the receiver between turns, a fair chance
+  (stride scheduling on each feeder's `Share`; a tie round the inputs; an
+  idle feeder starts from the merge's pass), no turn while the receiver is
+  `blocked` at the merge point; `merge.st` (`Merge`, `MergeFeeder`,
+  `MergeDecide`). `MergeTest`, 30 s saturated with three feeders: never two
+  loads going at once, every turn a pitch after the last, the turns even
+  (within one); a feeder of Share 2.0 gets twice the turns (within two), the
+  other is not starved; none while blocked. (Longest weighted wait was tried
+  first: with the pitch the bottleneck its turns came out 1 : 1 whatever the
+  shares - stride scheduling gives the proportion.) AxUnit 178.
 - **2p.2 the merge demo on it**: `MergeLine` in two parts - **control**
   (every belt a named `Belt` with its policy - the side inductions'
-  metering belts `GapPolicy` onto their sync sections, the others plain -
-  its permit written by name; the chutes' `ChuteBin`; the zone and the
-  panel) and **the tracker** (the named
+  metering belts `GapPolicy` onto their sync sections, each side merge onto
+  the infeed a `Merge` (its side feeder, `blocked` while a load on the
+  infeed is within a pitch of the merge point: the tracker's `NearestLoad`),
+  the others plain - its permit written by name; the chutes' `ChuteBin`;
+  the zone and the panel) and **the tracker** (the named
   `TrackedBelt`s and `Eye`s with the layout's names, the hand-overs written
   out in flow order, the inductions and gates as functions over named
   data); the drives' tags by name (the tag arrays only for the 16 display

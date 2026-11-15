@@ -13,6 +13,7 @@
 // The policies (a belt has one, or none: it runs while permitted):
 //   GapPolicy    a feeder makes a pitch between the loads it hands to the next belt
 //   IndexPolicy  a belt fills itself with loads a pitch apart, and runs out when released
+//   MergeFeeder  one of several feeders onto one belt (merge.st): a lock, a pitch, a fair turn
 NAMESPACE AxDev.Logistics.Line
 
     TYPE
@@ -55,7 +56,12 @@ NAMESPACE AxDev.Logistics.Line
             // state: its policy
             Hold : BOOL;                            // the policy stops it (a hold: no fault, it runs on by itself)
             Ref_um : LINT;                          // GapPolicy: the receiver's travel at the last load; IndexPolicy: the target travel
-            Passed : UDINT;                         // loads the policy let through (Gap) or took in (Index)
+            Passed : UDINT;                         // loads the policy let through (Gap, Merge) or took in (Index)
+            // a feeder of a merge (MergeFeeder)
+            Share : REAL := REAL#1.0;               // setting: its share of the merge's turns (2.0: twice another's)
+            Waiting_ns : LINT;                      // how long its load has waited at its end for the merge
+            Pass : LREAL;                           // its turns so far, each 1 / Share (the lowest waiting goes next)
+            Granted : BOOL;                         // the merge let its load go; until the load has left it
         END_STRUCT;
 
         /// A chute: no drive; full while its full eye is blocked FullTime_ns.
