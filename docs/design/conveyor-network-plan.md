@@ -594,10 +594,20 @@ the layout match, tracking along under 20 mm, the gates, the panel).
    the named tracked belts' loads).
 
 **Tools:**
-8. `plant_topology.py` reads the named `TrackedBelt`s (their paths) and
-   the `HandOver` calls (the links) - by parsing `MergeLine`'s source or
-   recording the calls in st_sim; `LayoutMatchTest` keeps its count (25
-   belts compared) and its eye check.
+8. The validator: `plant_topology.py` reads the first generation's
+   `Network` and cannot read this design (plain structs, the flow in
+   calls, an `Eye` without its belt) - **done ahead (2026-11-15): a new
+   one, `tools/line_topology.py`**: it runs `Configure` in st_sim and reads
+   every named `TrackedBelt` and `Eye` by type, reads the `HandOver` and
+   `EyeUpdate` calls from the application's source by name, and checks the
+   paths, every non-sink belt handing on, end-to-end joins (gap, turn), side
+   joins (on the next belt's surface), each eye on one belt; `--layout`
+   compares the belts' ends and eyes with the layout and says how many it
+   compared. `tools/test_line_topology.py`: 8 tests on
+   `tools/fixtures/line_demo/` and broken copies; in `apax st_sim_test`;
+   `apax run line_topology`. In 2p.2, `LayoutMatchTest` runs it on
+   `MergeLine` against `merge_demo.json` (`--prefix track_`) and keeps its
+   count (25 belts compared) and its check of each named eye.
 9. The monitor list and `plant_tags.json` users follow the new names.
 
 ### 2p.3 Measure and tune

@@ -26,6 +26,7 @@ scripts:
     - python tools/st_sim_tests.py
     - python tools/test_logistics_equipment.py
     - python tools/test_plant_topology.py
+    - python tools/test_line_topology.py
     - python tools/test_sort_demo.py
     - python tools/test_frame_limits.py
   # the plant topology a program builds: run its Configure, draw and check it
@@ -35,6 +36,10 @@ scripts:
     - python tools/plant_topology.py --project libs/axdev-logistics --class AxDev.Logistics.Demo.SortDemo
     - python tools/plant_topology.py --project tools/fixtures --class AxDev.Fixtures.DemoPlant
     - python tools/plant_topology.py --project tests/plant-demo --class AxDev.Tests.PlantDemo.MergeLine
+  # a line on the data-and-functions library (src/line): its tracked belts, eyes and HandOver
+  # calls checked (design 15); plant_topology.py above is the first generation's (src/network)
+  line_topology:
+    - python tools/line_topology.py --project tools/fixtures/line_demo --class AxDev.Fixtures.LineDemo
   # the sorting demo against its plant model: start / stop from the panel,
   # even load ids to chute 1, odd to chute 2 (add --html <file> for a report)
   sort_demo:

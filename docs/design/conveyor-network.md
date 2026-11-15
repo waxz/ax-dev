@@ -1588,6 +1588,19 @@ parses it or runs it in `st_sim` and records the calls. Then it:
   - each table's use against its `CONSTANT` capacity;
 - **reports** the differences. It never writes the program.
 
+**A line on the data-and-functions library** (section 15, reviews 31-34)
+has no network object for this tool to read: its tracked belts are plain
+structs, its flow is `HandOver` calls in code, and an `Eye` records no belt
+(its belt is in its `EyeUpdate` call). `tools/line_topology.py` validates
+it instead: it runs `Configure` in st_sim and reads every named
+`TrackedBelt` and `Eye` by type, reads the `HandOver` and `EyeUpdate` calls
+from the application's source by name, and checks the paths, that every
+non-sink belt hands on, the end-to-end joins (gap, turn) and the side joins
+(onto the next belt's surface), each eye on one belt; with `--layout` the
+belts' ends and eyes against the layout - always saying how many it
+compared. `plant_topology.py` stays for the first generation until plan
+step 7.
+
 **The application's comparison is a test** (review 29). For the merge demo,
 `tools/test_plant_demo.py` `LayoutMatchTest` runs it on `MergeLine` against
 `merge_demo.json` and requires no error and no warning, **and the number of
