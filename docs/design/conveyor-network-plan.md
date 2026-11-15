@@ -616,7 +616,21 @@ the layout match, tracking along under 20 mm, the gates, the panel).
      trip); `SyncTrackStep` (the ramp fed forward, a PID on the position
      error, clamped to the drives' limits, reset per load) -> each sync
      belt's `Speed_mps` by name; on its P-only case in lockstep with
-     `ConveyorSyncController`;
+     `ConveyorSyncController`. **Initial parameters from belt_control**
+     (github.com/waxz/belt_control, `controller.py` / `ConveyorSyncController.m`
+     at `9889cdc`): `Kp` 8.0 (1/s), `Ki` 0, `Kd` 0 - its law is P on the
+     position error to the reference; the trigger when the gap to the slot
+     crosses `0.75 dv^2 / a_max` (interpolated in the scan), the smoothstep
+     ramp over `T = 1.5 dv / a_max` from the load's speed at the trigger;
+     `a_max` the sync drives' (`merge_demo.json`: 2.0 m/s^2; belt_control's
+     own run 3.0), its reference scan 10 ms. I and D are tuned from there in
+     the physics, not before;
+   - **seen in the simulator** (its track boxes, `python_sim` README): per
+     induction two rows of the exchange table - a **Track slot** (the slot
+     it asked for or was granted, on the infeed) and a **Sync load** (the
+     load its section drives), both with the load's id - drawn in the 3D
+     page (Track boxes, B) and the simulator window (B); the sync load is
+     checked against its parcel like any tracked load;
    - AxUnit: the server (no overlapping grant whatever the policy asks, a
      stop revokes, closed only after the report), the client against
      scripted responses (a foreign id, wait, revoke, a torn entry, a stale
