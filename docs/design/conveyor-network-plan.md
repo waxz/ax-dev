@@ -628,7 +628,8 @@ the layout match, tracking along under 20 mm, the gates, the panel).
    paths, every non-sink belt handing on, end-to-end joins (gap, turn), side
    joins (on the next belt's surface), each eye on one belt; `--layout`
    compares the belts' ends and eyes with the layout and says how many it
-   compared. `tools/test_line_topology.py`: 8 tests on
+   compared; `--html` draws it (the first generation's page: side ports
+   located from the geometry). `tools/test_line_topology.py`: 9 tests on
    `tools/fixtures/line_demo/` and broken copies; in `apax st_sim_test`;
    `apax run line_topology`. In 2p.2, `LayoutMatchTest` runs it on
    `MergeLine` against `merge_demo.json` (`--prefix track_`) and keeps its

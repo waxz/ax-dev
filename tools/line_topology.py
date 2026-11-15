@@ -342,6 +342,80 @@ def check_layout(line: Line, layout: str, prefix: str, tol_m: float = 0.02):
         line.add("error", "--layout: no tracked belt compared (names: the layout's ids, --prefix taken off)")
 
 
+# -- drawing ---------------------------------------------------------------------------------------
+
+def to_topology(line: Line):
+    """The line as plant_topology.py's model, so its drawing (an HTML page:
+    top and side views, a table, a tree in flow order) shows it: a tracked
+    belt a carrier (a sink a Chute, one with a routed side outlet a
+    Diverter), a hand-over a link, a side port where the joining belt meets
+    the edge (located from the geometry)."""
+    import plant_topology as pt
+    top = pt.Topology(configure_status="Ok", networks=["(hand-overs)"])
+    top.add("info", "drawn from the tracked belts (paths), the HandOver calls (links) and the eyes' "
+                    "EyeUpdate calls; side ports located from the geometry")
+    ids = {k: i for i, k in enumerate(line.belts, start=1)}
+    outs: Dict[str, List[HandOver]] = {}
+    ins: Dict[str, List[HandOver]] = {}
+    for h in line.hand_overs:
+        if h.from_belt in ids and h.to_belt in ids:
+            outs.setdefault(h.from_belt, []).append(h)
+            ins.setdefault(h.to_belt, []).append(h)
+    eyes_on: Dict[str, List[int]] = {}
+    for eye, owners in line.eye_belts.items():
+        if eye in line.eyes and len(owners) == 1:
+            eyes_on.setdefault(owners[0], []).append(line.eyes[eye])
+    # shorter labels: the prefix every belt's name shares (track. or track_), up to a . or _
+    import os.path
+    shared = os.path.commonprefix([b.name for b in line.belts.values()]) if len(line.belts) > 1 else ""
+    common = shared[:max(shared.rfind("."), shared.rfind("_")) + 1]
+    carriers = {}
+    for k, b in line.belts.items():
+        routes = sorted({h.route for h in outs.get(k, [])})
+        kind = "Chute" if b.sink else ("Diverter" if len(routes) > 1 else "Belt")
+        c = pt.Carrier(name=b.name[len(common):], instance=None, path=b.path, inlets=max(len(ins.get(k, [])), 1),
+                       outlets=0 if b.sink else max(len(routes), 1), id=ids[k], kind=kind, width_m=b.width_m)
+        c.eyes = [(s, "occupied") for s in sorted(eyes_on.get(k, []))]
+        c.outlet_places = [pt.Port() for _ in range(c.outlets)]
+        c.inlet_places = [pt.Port() for _ in range(c.inlets)]
+        carriers[k] = c
+        top.carriers[ids[k]] = c
+    inlet_no: Dict[str, int] = {}
+    for h in line.hand_overs:
+        if h.from_belt not in ids or h.to_belt not in ids:
+            continue
+        a, b = line.belts[h.from_belt], line.belts[h.to_belt]
+        ca, cb = carriers[h.from_belt], carriers[h.to_belt]
+        outlet = sorted({x.route for x in outs[h.from_belt]}).index(h.route)
+        if h.side and not b.path.segments == [] and h.at_s_um is None:
+            inlet = inlet_no.get(h.to_belt, 0) + 1                   # inlet 0: its start; the side ones after
+            inlet_no[h.to_belt] = inlet
+            if inlet >= len(cb.inlet_places):
+                cb.inlet_places += [pt.Port() for _ in range(inlet + 1 - len(cb.inlet_places))]
+                cb.inlets = len(cb.inlet_places)
+            if a.path.segments:
+                end = a.path.outlet()
+                _st, s_um, lateral_um = b.path.locate(end.x_m, end.y_m)
+                to_yaw = b.path.pose_at(max(0, min(s_um, b.path.length_um)))[1].yaw_rad
+                cb.inlet_places[inlet] = pt.Port(s_um, lateral_um / 1e6, geo.wrap(end.yaw_rad - to_yaw))
+        else:
+            inlet = 0
+            if h.side and h.at_s_um is not None and b.path.segments:   # out of a junction's side
+                start = b.path.inlet()
+                _st, s_um, lateral_um = a.path.locate(start.x_m, start.y_m)
+                from_yaw = a.path.pose_at(max(0, min(h.at_s_um, a.path.length_um)))[1].yaw_rad
+                ca.outlet_places[outlet] = pt.Port(h.at_s_um, lateral_um / 1e6, geo.wrap(start.yaw_rad - from_yaw))
+        top.links.append(pt.Link(ids[h.from_belt], outlet, ids[h.to_belt], inlet))
+    for f in line.findings:
+        top.add(f.level, f.text)
+    return top
+
+
+def write_html(line: Line, out: str, title: str):
+    import plant_topology as pt
+    pt.write_html(to_topology(line), out, title)
+
+
 def report(line: Line) -> str:
     out = [f"tracked belts: {len(line.belts)}, hand-overs: {len(line.hand_overs)}, eyes: {len(line.eyes)}"]
     for f in line.findings:
@@ -371,6 +445,7 @@ def main(argv=None) -> int:
     ap.add_argument("--join-tolerance", type=float, default=0.005, help="m (default 5 mm)")
     ap.add_argument("--heading-tolerance", type=float, default=2.0, help="degrees (default 2)")
     ap.add_argument("--layout-tolerance", type=float, default=0.02, help="m (default 20 mm)")
+    ap.add_argument("--html", help="draw it here (plant_topology.py's drawing: top and side views, a table, a tree)")
     args = ap.parse_args(argv)
     sources, own = project_files(args.project)
     line = read(sources, own, args.cls, args.configure)
@@ -378,6 +453,9 @@ def main(argv=None) -> int:
     if args.layout:
         check_layout(line, args.layout, args.prefix, args.layout_tolerance)
     print(report(line))
+    if args.html:
+        write_html(line, args.html, args.cls)
+        print(f"wrote {args.html}")
     return 1 if any(f.level == "error" for f in line.findings) else 0
 
 

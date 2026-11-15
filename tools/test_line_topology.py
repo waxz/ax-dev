@@ -84,6 +84,21 @@ class LineTopologyTest(unittest.TestCase):
         line = validate([("track_side_eye.S_um := LINT#300000;", "track_side_eye.S_um := LINT#3000000;")])
         self.assertTrue(any("track_side_eye: at 3000 mm, off track_side" in e for e in errors(line)), errors(line))
 
+    def test_the_drawing_has_every_belt_and_join(self):
+        line = validate()
+        top = lt.to_topology(line)
+        self.assertEqual(sorted(c.name for c in top.carriers.values()),
+                         ["chute", "feed", "main", "outfeed", "side"])        # the common track_ taken off
+        self.assertEqual(len(top.links), 4)
+        main = next(c for c in top.carriers.values() if c.name == "main")
+        self.assertEqual(main.inlets, 2)                                  # its start, and the side join
+        out = Path(tempfile.mkdtemp()) / "line.html"
+        try:
+            lt.write_html(line, str(out), "line demo")
+            self.assertIn("<svg", out.read_text(encoding="utf-8"))
+        finally:
+            shutil.rmtree(out.parent, ignore_errors=True)
+
     def test_a_layout_compared_with_nothing_is_an_error(self):
         line = validate()
         lt.check_layout(line, "no_such_layout.json", prefix="track_")
