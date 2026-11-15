@@ -1,0 +1,28 @@
+# AxDev.Algorithm: see README.md. A source library of the axdev workspace.
+name: axdev-algorithm
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  Generic algorithms with bounded cost: search, filters (debounce, hysteresis, moving average), bit sets, hashing, text formatting.
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/system-strings": ^10.4.16
+  "@ax/system-math": ^10.4.16
+  axdev-types: ^0.1.0
+
+# Only src is the library: test/ is compiled and run in this project only (apax test),
+# never in the projects that use it.
+files:
+  - src
+  - README.md
