@@ -637,8 +637,8 @@ the layout match, tracking along under 20 mm, the gates, the panel).
      induction and the sync tracker against the physics, seeing only the
      I/O image; `test_plc_merge.py` and a run over TCP: 93 loads in 180 s,
      every induction served (26 / 24 / 22 / 21), **no miss**, each landed
-     load within 0.1 m of its car's centre (mean -1 mm; the straight one
-     within 11 mm), the loads on the infeed at least 0.53 m apart. **What
+     load within 31 mm of its car's centre (the straight one within 8
+     mm), the loads on the infeed at least 0.7 m apart. **What
      it changed in the design, for the AX code:**
      1. the train reaches back **before the line's start** (`Before_um`):
         the straight induction's port is the start, and its load needs a
@@ -648,21 +648,29 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         keeps a moving parcel at its speed - right for its demo, wrong here:
         a load still moving when granted ran ahead of its car and missed);
         the car's lead is planned from rest at the gate;
-     3. a load's position integrates the speed of **the belt under its
-        centre** - the metering belt until half of it is past the gate:
-        the metering belt ramps down over about 0.2 m after the gate sees
-        the load, which the section's speed alone missed;
-     4. a load's **length is measured at the induct eye**, before the gate
-        (first in, first out to the gate): measured at the gate, it changed
-        the centre's estimate in the middle of the ramp (up to 0.15 m) and
-        the correction saturated the drive - the loads missed;
-     5. after a miss the section **comes to rest** before the client asks
+     3. **the client's workflow** (the user, 2026-11-15; the gate - an IR
+        eye or a banner - is over the joint of the metering belt and the
+        sync section, so no load is ever held across it):
+        a. a load is **admitted across the gate only while the section is
+           free** (no load waiting or driven there); it crosses with both
+           belts at one speed, and its **detection ends when the gate
+           clears**: its length is the travel from its front to its tail;
+        b. it **stops wholly on the section and asks** for a car; it waits
+           there until granted, then the tracker drives it into its car;
+        c. meanwhile the **metering belt holds the next load short of the
+           gate** (its stopping distance before it), tracked from the
+           induct eye.
+        Held across the joint instead (the first version), the load's
+        place was uncertain - the metering belt ramps down over about 0.2 m
+        after the gate sees it - and its length came mid-ramp: the landings
+        spread over 0.2 m and some missed. With this workflow they are
+        within 31 mm of the car's centre, no landing offset needed (the
+        0.09 - 0.17 m seen before was that uncertainty, not the transfer);
+     4. after a miss the section **comes to rest** before the client asks
         again (asking while moving gave a miss every scan);
-     6. a side port has a **landing offset**, commissioned: the loads settle
-        0.09 - 0.17 m downstream of where the chain's axis meets the line's
-        edge (the 30-degree transfer); 0.125 m in the demo, measured with
-        the track boxes and the simulator's tracking check;
-     7. the ramp is planned at 0.8 of the section's drive acceleration
+     5. a side port may need a **landing offset**, commissioned from the
+        track boxes and the simulator's tracking check (the demo's: none);
+     6. the ramp is planned at 0.8 of the section's drive acceleration
         (headroom for the PID).
      `SlotTrain` gets `Before_um` and the client these rules when they are
      written in ST;
