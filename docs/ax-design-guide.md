@@ -1,8 +1,9 @@
 # AX programming and design guide
 
 How to design and write SIMATIC AX Structured Text in this workspace: the
-architecture, object-oriented design, cyclic execution, state, errors, data,
-naming and testing. These are modern software practices (SOLID, dependency
+architecture, the programming style (data and functions, essential
+objects: section P), cyclic execution, state, errors, data, naming and
+testing. These are modern software practices (SOLID, dependency
 injection, test-first, explicit state machines, typed errors), adapted to
 what a PLC and the AX language allow. Each rule has an ID, used by the code
 evaluation ([code-evaluation.md](code-evaluation.md)) and by reviews.
@@ -27,6 +28,7 @@ Language facts here are from the AX ST reference (`st-docs`, installed with
 ## Contents
 
 - [A. Architecture](#a-architecture)
+- [P. Programming style: data and functions](#p-programming-style-data-and-functions)
 - [B. Classes and interfaces](#b-classes-and-interfaces)
 - [C. Cyclic execution](#c-cyclic-execution)
 - [D. State and behaviour](#d-state-and-behaviour)
@@ -101,7 +103,56 @@ checked against the program (`tests/plant-demo/monitor/plant_demo.mon`, see
 one task only. Data crosses tasks through a queue (`RingBuffer` / a typed
 vector) with one writer and one reader.
 
+## P. Programming style: data and functions
+
+The direction since design review 30 ([conveyor-network.md](design/conveyor-network.md),
+section 15): a PLC program is a loop over data, and a PLC programmer knows
+that shape (data blocks and user types, FCs). Plain data and functions
+keep the concepts few and avoid the class traps of AX (a class is no
+`VAR_INPUT`; an in/out class stored in an interface may be a copy; no
+`REF_TO`). Section B applies to the classes this section still allows.
+
+**P1 (MUST) State in plain data types, in one place.** A thing's settings
+and state are a `TYPE ... STRUCT`, in separate parts (`Setting`, `State`);
+the things of a kind in an array; the application's data in one global
+(`line`), monitored by name.
+
+**P2 (MUST) Logic in functions.** A `FUNCTION` takes its data as
+parameters (`VAR_IN_OUT` for what it updates) and returns its result: no
+hidden state, no globals inside. A pure calculation takes values only
+(`TravelFromCounts`, `PathPoseAt`). A scan step is a loop calling one.
+
+```st
+FOR i := 1 TO N DO SenseCarrier(line.carriers[i], tags.beltDriveFeedbacks[i], now); END_FOR;
+```
+
+**P3 (MUST) One identity: the index.** A carrier, an eye, a link, a drive is
+its index, the same in the data's arrays and in the generated tag arrays.
+The number is given, never implied by the order of calls (review 29); a
+load is kept by its slot and `Id`.
+
+**P4 (SHOULD) A class only where it earns it.** Where it guards a protocol
+or a rule the caller must not break (a station's request and response, the
+slot exchange, a TCP link) or holds a resource. An interface only where
+several implementations stand behind one call (`IDeviceLink`); B1 then
+applies.
+
+**P5 (SHOULD) Variants as data.** A kind of equipment is a configuration of
+its data, not a type; behaviour that differs by kind is a `CASE` on the
+kind, until a variant needs a state machine of its own (then P4).
+
+**P6 (SHOULD) Who writes what.** Settings are written while configuring
+(`Configure`, or a generated table); state only by the functions that own
+it. ST cannot make a field read-only: the names (`Setting`, `State`) and
+review keep this.
+
+**P7 (MAY) Data from the layout.** What is data - a line's geometry, its
+eyes, its links - may be generated from the layout; what is decision - the
+routing policy - stays written by hand.
+
 ## B. Classes and interfaces
+
+*For the classes section P allows (P4).*
 
 **B1 (MUST) Program to an interface at every boundary that tests or other
 implementations must replace.** Examples:
@@ -443,7 +494,9 @@ public is an API; renaming it is a breaking change.
 For a review, or before handing over a change:
 
 - [ ] **A1 A2 A3:** in the right layer and namespace; no globals or addresses in a library
-- [ ] **B1 B3 B7:** interfaces at boundaries; explicit access; state private; no `REF_TO`
+- [ ] **P1 P2 P3:** state in plain data in one place; logic in functions; the index as the identity
+- [ ] **P4 P5:** a class only for a protocol, rule or resource; variants as data
+- [ ] **B1 B3 B7:** for the classes P4 allows: interfaces at boundaries; explicit access; state private; no `REF_TO`
 - [ ] **C1 C2 C4 C5:** bounded per scan; `now_ns` passed in; FBs called every scan; execute / done protocol
 - [ ] **C7:** plant events timed only while the plant moves; tracking from the plant's own measure
 - [ ] **D1 D3:** explicit states; configure once, then run

@@ -1,9 +1,13 @@
 # Design: the plant as a network of carriers and stations
 
-Status: **in progress.** Step 1 (the validation workflow) is built, step 2
-(a simple `ContinuousCarrier`, loads, the sorting demo) in part; see
-[conveyor-network-plan.md](conveyor-network-plan.md). It replaces `ConveyorLine`
-as the plan for the plant logic. Rules cited are from
+Status: **in progress.** Steps 1, 2 and 2b are built, 2c in part; see
+[conveyor-network-plan.md](conveyor-network-plan.md). **The direction since
+review 30 (2026-11-15): data and functions, essential objects** (section 15):
+the concepts below are written as plain data types and functions over them;
+the classes this document names are the concepts, and where it still says
+"class" for one that section 15 lists as data, the data form is meant
+(the rules: [ax-design-guide.md](../ax-design-guide.md), section P). It
+replaces `ConveyorLine` as the plan for the plant logic. Rules cited are from
 [ax-design-guide.md](../ax-design-guide.md); safety principles S1-S8 are from
 [README.md](README.md). Architecture decision 8 holds: the simulator's
 layouts are test fixtures, not the real plant, so the design must fit any
@@ -39,7 +43,7 @@ layout.
 | 25 | **The exchange is two arrays**, `Requests` (each written by its induction) and `Responses` (written by the server), one entry per induction: one request per induction, an id the response echoes (and `IdCheck` against torn copies), states that only go forward, rewritten every scan; times relative, the round trip measured, so no common clock. The same arrays cross PLCs as **PROFINET cyclic data** (I-device transfer areas), not TCP (4.8.2) |
 | 26 | **Simpler for a PLC programmer** (evaluated against the design guide): routing is the program's **policy code** end to end (`CarrierDecision`, the leads and the actuator ownership removed; `LoadManager` gives `Leading` / `Trailing` / `SetRoute`); a path is **one segment** (`ConveyorPath` without lifts, joins, `PoseAt` / `Advance`); `ICarrier` has 7 methods (was 14); unused API removed (`Network.Upstream` / `LinkAt`, `LoadManager.FindArchived`, carrier kinds not built). The network code is 1 437 lines (was 1 873) (2.2, 4.4) |
 | 27 | **Operating against a simulator** (the PLCSIM runs, lessons in `docs/lessons-learned.md`): **hold is not stop** - waiting conditions (a full chute, the plant not moving) hold the zone's carriers with `Running` kept and resume by themselves, RUN blinking; faults, safety and a lost link stop (8, 11 S3, S9); a **heartbeat both ways** on the link (S9); plant events timed only while the plant moves, and the **travel measured from the plant** (drive speed or encoder) when it is available - the CPU's clock is not the plant's (3.4, Q30) |
-| 30 | **Data and functions, essential objects** (proposed 2026-11-15, piloted on branch `pilot-data-functions`): state in plain structs held in arrays, logic in functions over them, the **array index as the identity** everywhere (tags, carriers, links); a class only where it guards a protocol or rule, an interface only for real variety - to lower the learning curve for a PLC programmer and avoid the class traps met in AX (15, Q31) |
+| 30 | **Data and functions, essential objects** (**the direction**, decided 2026-11-15; first slice on branch `pilot-data-functions`): state in plain structs held in arrays, logic in functions over them, the **array index as the identity** everywhere (tags, carriers, links); a class only where it guards a protocol or rule, an interface only for real variety - to lower the learning curve for a PLC programmer and avoid the class traps met in AX (15, Q31) |
 | 29 | **Nothing by an order nobody checks** (a code review of the library and the merge demo, 2026-11-14): what a program refers to by number is checked - an **eye by the number it is given** (`AddEye(..., eye := EYE_GATE)`; a number twice refused, one skipped fails `Check`: 4.2), a **load by its slot and its `Id`** (`IsLoad`: a slot is reused once its load finishes; 5.5); a load's place along its carrier computed in **one place** (`LoadManager`); a line holds its carriers **in one list** (`ICarrierScan`: registered once, `Sense` / `Act` / the drives in loops) and **one scan sequence** for the PLC and the tests (`MergeLine.Cycle`: 9); the programmed topology is **compared with the layout in a test**, which also counts what it compared and checks each named eye at its sensor (7.2: a refactor had made the comparison compare nothing, without an error); the checks **fail on the warnings that are bugs** here (a class copied where a reference was meant, a field hidden by a parameter); the generated tags **as arrays** for kinds a program loops over (belts, tracked loads; `Plant_TagIndex`); the older classes are marked **LEGACY** (12) |
 | 28 | **Tracking against the plant** (plan 2c, built and measured against the simulator): a carrier's travel comes from the drive's **position feedback** (counts x a scale), converted by the program with one function per drive mode (`AxDev.Math` `drive_feedback.st`), the scale the program's constant - no clock in the travel (3.4); a load has a **width and a place across** (`Lateral_um`), a pose in the plant (`ConveyorPath.PoseAt`) and is handed over at a **side port where it is in the plant** (`Locate`); an IR eye measures one dimension, a **laser banner** two (`BannerGauge`, on the load's own travel), each **gate re-places** the load; an edge is taken **between two scans** and an eye's own width taken off (3.3); the simulator **checks every tracked load** against its parcel at the step the PLC saw (5.6); the **first induction controller**: request, the exchange's rules, hold until a fresh grant (4.8.3; `Rank`, not `Priority`: reserved in AX) |
 
@@ -48,39 +52,45 @@ layout.
 The plant is a **network of carriers**, along which **loads** move. Beside
 the carriers stand **stations** that the PLC sends requests to.
 
-| Building block | What it is | Classes |
+| Building block | What it is | Written as (section 15) |
 |---|---|---|
-| **Carrier** | moves loads: **ports** (inlets, outlets), **sensors** along its path, **motors** | `ContinuousCarrier` (belt, roller, chute, stopper, merge, diverter), `IndexedCarrier` (turntable, elevator, transfer) |
-| **Station** | serves a load: sends a **request** to a device and acts on its **response**, which may come scans later | `MeasureStation` (code reader, weight scale, handheld scanner), `JobStation` (process station, robot, AGV) |
-| **Decision** | a choice about one load (which outlet, when to release) is **the application's policy code**: it finds the load (`LoadManager.Leading` / `Trailing`), sets its route (`SetRoute`) and drives the actuator; the library only carries the load along the route (4.4, review 26) | the application's policy code |
-| **Schedule** | the order and place of loads merging: an **induction asks** a slot server (in this PLC, or another over PROFINET cyclic data) for a slot, the server's **schedule policy** answers, the induction **tracks** the slot until its load is on it; two arrays, one entry per induction, matched by id (4.8) | `InductionController`, `SlotServer` (`MergeLine`, `SlotTable`), `SlotExchange`, the application's `ISlotPolicy` |
-| **Load** | a tracked product: its carrier, its position along it, its measured properties, its destination | `Load`, `LoadManager` |
-| **Induction** | where loads enter: an eye creates them; a code scanned by a worker beforehand is given to the next one | `Induct` (a part of the first carrier) |
-| **Network** | the programmed topology: carriers, their links, where stations stand | `Network` |
-| **Zone** | start / stop / reset for a group of carriers and stations | `Zone` |
-| **Device link** | how a station talks to its device: TCP first, discrete I/O; later Modbus, RS-485, MQTT | `TcpLink`, `DiscreteLink` |
+| **Carrier** | moves loads: **ports** (inlets, outlets), **sensors** along its path, **motors** | data `Carrier` (its settings, its state; `Path`, `Eye`, `Port` inside), functions `SenseCarrier`, `ActCarrier`; an indexed carrier (turntable, elevator, transfer) the same with its own type |
+| **Station** | serves a load: sends a **request** to a device and acts on its **response**, which may come scans later | a **class** (`MeasureStation`, `JobStation`): it guards a protocol with a device; its link behind `IDeviceLink` |
+| **Decision** | a choice about one load (which outlet, when to release) is **the application's policy code**: it finds the load, sets its route and drives the actuator; the library only carries the load along the route (4.4, review 26) | the application's functions over the line's data (`LeadingLoad`, `SetRoute`) |
+| **Schedule** | the order and place of loads merging: an **induction asks** a slot server (in this PLC, or another over PROFINET cyclic data) for a slot, the server answers, the induction **tracks** the slot until its load is on it; two arrays, one entry per induction, matched by id (4.8) | the exchange's two arrays are data; the induction controller a **class** (it guards the exchange's rules); the server's schedule the application's function |
+| **Load** | a tracked product: its carrier, its position along it, its measured properties, its destination | data `LoadTable` (the loads, the archive), functions `CreateLoad`, `PlaceLoad`, `AdvanceLoads`, `NearestLoad`, ...; a load's handle its slot and `Id` |
+| **Induction** | where loads enter: an eye creates them; a gate measures and re-places them | data `Induct`, `Banner`; functions `InductUpdate`, `GateUpdate` |
+| **Network** | the programmed topology: carriers, their links, where stations stand | data: the carriers' array (**the index is the carrier's id**) and `links`; functions `CheckTopology`, `Downstream` |
+| **Zone** | start / stop / reset for a group of carriers and stations | data `Zone` (its members: carrier indexes), functions `ZoneCommand`, `ZonePermit` |
+| **Device link** | how a station talks to its device: TCP first, discrete I/O; later Modbus, RS-485, MQTT | a **class** per transport behind `IDeviceLink` (real variety) |
 
-**How it is kept clean (review 7, 8):**
-- **Four FINAL classes** do the work: two carriers and two stations, each
-  one file that reads top to bottom. A kind of equipment is a
-  **configuration** (ports, motors, sensors, settings), not a subclass.
-- **What they share are parts**, held by composition: `Sensor`,
-  `TravelCounter`, `PointSchedule`, drives behind `IDrive`, and the
-  `ConveyorPath` (one line or one arc). There is no
-  class tree. The only base is today's one-level `EquipmentModule`
-  (`Module`).
-- **Four interfaces**, each with real users today: `IModule` (zones),
-  `ICarrier` (`LoadManager`, `Network`), `IDeviceLink` (TCP, discrete),
-  `IStationCodec` (one per device type).
+**How it is kept clean (review 30; it replaces the class structure of
+reviews 7 and 8):**
+- **Data in one place.** The line is one global of plain types (`line`):
+  its carriers, links, loads, zones and panel, in arrays. Everything the
+  program knows is there, monitored by name, in the shape a PLC programmer
+  knows from data blocks and user types.
+- **Logic in functions.** Each step of the scan is a function over that
+  data (`SenseCarrier`, `AdvanceLoads`, `ActCarrier`, ...): its inputs and
+  outputs are its parameters, no hidden state; a pure calculation
+  (`TravelFromCounts`, `PathPoseAt`) is a function of values only. Tested
+  as data in, data out.
+- **One identity.** A carrier, an eye, a link, a drive is its **index**:
+  the same number in the line's arrays and in the generated tag arrays
+  (`tags.beltVfdCommands[i]` is `line.carriers[i]`'s drive); a load is its
+  slot and `Id`. No registration order, no interface references.
+- **Objects only where they earn it.** A class guards a protocol or a rule
+  the caller must not break (a station's request and response, the slot
+  exchange, the TCP link); an interface only where several implementations
+  stand behind one call (`IDeviceLink`). A kind of equipment is a
+  configuration of its data, never a subclass.
 - **Every decision is program code** (Q19): the library never routes on its
-  own. A carrier asks; the application's policy class or function answers.
-  It may take several scans (asking a host system, waiting for a scan), and
-  flags the answer when finished. A deadline protects the load: no answer
-  in time, the safe default (4.4).
+  own. The application's functions find the load and set its route; they
+  may take several scans (asking a host system), and a deadline protects
+  the load (4.4).
 - **To extend:** a new kind of equipment is a new configuration of a
-  carrier or a station. A new device is a new codec. New routing is new
-  program code. The four classes change only for a new *flow* (how loads
-  move), and then a fifth class is added beside them.
+  carrier's data; a new flow is a new function; a new device is a new
+  `IDeviceLink` class; new routing is new program code.
 
 **Not in scope (for now):** a belt control algorithm for the real plant
 (decision 8); motion control of robot or drill axes (they have their own
@@ -394,6 +404,10 @@ A point reacts when a load reaches it (5.2).
 ## 4. Carriers: ports, sensors, motors, decisions
 
 ### 4.1 Two classes, one shape (Q18)
+
+*Written as data and functions (section 15): `Carrier` and `IndexedCarrier`
+are data types; their behaviour is `SenseCarrier` / `ActCarrier` (and the
+indexed ones'); "class" below means the concept.*
 
 Loads move in one of two ways, and each way is one FINAL class. Both have
 the same shape, so reading one teaches the other:
@@ -1195,6 +1209,10 @@ is counted (S4).
 
 ### 5.5 `LoadManager`: a running database and an archive (review 11)
 
+*Written as data and functions (section 15): the table is the data type
+`LoadTable`; its methods below are functions taking it (`CreateLoad(loads,
+...)`, `AdvanceLoads(loads, line, now)`), with the same rules.*
+
 Loads live in **two places**, because they need two different things:
 
 | | **Running** | **Archive** |
@@ -1479,6 +1497,11 @@ A malformed reply is `Invalid` and treated as a failed response (S4).
 
 ### 7.1 In the program (review 2, 5)
 
+*Written as data and functions (section 15): the network is the line's
+carriers' array - the index the carrier's id - and its `links` array; the
+calls below fill that data (or a generated table does), and
+`CheckTopology` checks it. `plant_topology.py` reads that data.*
+
 The application builds everything in `Configure`, following the layout:
 - the paths (3D points);
 - the ports and links;
@@ -1610,6 +1633,9 @@ operator boxes. A carrier's `Indicator` (a chute full) is copied to its lamp
 by the program.
 
 ## 9. Scan order
+
+*Every step below is a loop over the line's arrays calling a function
+(section 15).*
 
 1. Copy the I/O image into the carriers' and stations' fields.
 2. Every carrier's `Sense`: travel, speed, sensor edges.
@@ -1881,10 +1907,10 @@ easiest place to trade memory for history.
 
 ## 14. Open questions
 
-31. **Q31 the programming style** (review 30): data and functions with
-    essential objects (15), or the object-oriented network as built?
-    **To be decided by the pilot** (plan, "Pilot: data and functions"):
-    measured against branch `conveyor-network`.
+31. **Q31 the programming style** (review 30): **decided (2026-11-15):
+    data and functions with essential objects** (15), taken slice by slice
+    (plan, step 2p first); the first slice is measured against branch
+    `conveyor-network` to tune the rules.
 
 Answered: Q1-Q10, Q13-Q26 (reviews 4-12). Left for later (review 12):
 - Q27 (archive size) and Q28 (target CPU): capacities stay `CONSTANT`s, sized
@@ -1904,7 +1930,7 @@ Deferred: Q11 (AGV control), Q12 (direct axis control).
 29. **Q29 start:** begin with migration step 1, the validation workflow
     (`tools/plant_topology.py` and the lockstep harness), then step 2?
 
-## 15. Programming style: data and functions, essential objects (review 30, piloted)
+## 15. Programming style: data and functions, essential objects (review 30: the direction)
 
 **Why.** A PLC program is a loop over data: read the inputs, compute, write
 the outputs, keep a little state. A PLC programmer from TIA Portal thinks in
@@ -1915,8 +1941,9 @@ something must remember. The network library so far is object-oriented
 line, and AX-specific traps met on the way (a class is no `VAR_INPUT`; an
 in/out class stored in an interface may be a copy; st_sim has no
 `REF_TO`, so an interface grew drive methods only so a loop could reach
-them). Review 30 proposes the style below; a pilot decides it (plan,
-"Pilot: data and functions").
+them). Review 30 makes the style below **the direction** (2026-11-15):
+the library and the applications are written in it, slice by slice
+(plan, "Step 2p").
 
 **The style.**
 
@@ -1961,12 +1988,31 @@ library (about 2 200 lines and 1 500 of tests), `MergeLine` and
 the classes as thin wrappers over the functions meanwhile, so nothing breaks
 in between.
 
-**The decision** (Q31): the pilot converts the carriers and their drives of
-the merge demo, then measures against the code before it (branch
-`conveyor-network`): lines of the line's code and of the library slice, the
-concepts a programmer must know to add a belt, the time to add a belt to the
-demo, and every existing test passing (AxUnit, `test_plant_demo` with
-`LayoutMatchTest`). Go: clearly fewer lines and concepts, no test lost - the
-style becomes the rule (`docs/ax-design-guide.md`) and new work (the slot
-server, routing) is written in it. No-go: the pilot branch is dropped and
-the current design, with the checks of review 29, stays.
+**The concepts as data and functions.**
+
+| Concept (sections 3-8) | Data | Functions | A class? |
+|---|---|---|---|
+| a carrier's path (2.2) | `Path` (one line or one arc) | `PathPoseAt`, `PathLocate`, `PathLength` | no |
+| an eye (3.3) | `Eye` (its place, use, filter; its edges) | `EyeUpdate` | no |
+| a carrier (4.2) | `Carrier` (`Setting`: path, ports, eyes, width, design speed; `State`: travel, jam, full, its drive's command) | `SenseCarrier`, `ActCarrier` | no |
+| the network (7) | the line's `carriers` (index = id), `links` | `CheckTopology`, `Downstream`, `DownstreamInlet` | no |
+| a drive (3.2, 3.4) | `DriveFeedback`, `DriveCommand` (the tag arrays' elements) | per mode: `TravelFromCounts`, `SpeedFromRpm`, ...; a `CASE` on the drive's kind | not until a protocol needs a state machine |
+| loads (5) | `LoadTable` (loads, archive, counters), `Load` | `CreateLoad`, `PlaceLoad`, `SetLength`, `SetWidth`, `AdvanceLoads`, `NearestLoad`, `LeadingLoad`, `PoseOfLoad`, `IsLoad` | no |
+| an induction, a gate (5.6) | `Induct`, `Banner` | `InductUpdate`, `GateUpdate` | no |
+| a zone, the panel (8) | `Zone` (members: carrier indexes), `Panel` | `ZoneCommand`, `ZonePermit`, `PanelUpdate` | no |
+| the slot exchange (4.8.2) | `SlotRequest`, `SlotResponse` arrays | - | the induction controller: **yes** (it guards the exchange's rules) |
+| the schedule policy (4.8.4) | the server's slot table | the application's function | no |
+| a station (6) | its request and result | - | **yes** (a protocol with its device) |
+| a device link (6.4) | - | - | **yes**, behind `IDeviceLink` (several transports) |
+| the scan's timing | `ScanMetrics` (data) | `MetricsBegin`, `MetricsMark`, `MetricsFinish` | no (built as a class: moves when touched) |
+
+**How it gets there.** Slice by slice, each a step of the plan with every
+existing test passing: the carriers and their drives first (step 2p), then
+each concept when the work touches it (the loads and gates with routing,
+the zone and panel with them). Meanwhile a built class becomes a thin
+wrapper over the new functions, so its users keep working; the wrappers go
+when nothing uses them (plan step 7). New work - the slot server, routing -
+is written in the style from the start. The pilot slice is measured against
+the code before it (branch `conveyor-network`: lines, the concepts to add a
+belt, the time to add a belt, no test lost), to tune the rules here, not to
+decide the direction again (Q31, decided).

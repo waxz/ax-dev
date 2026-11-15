@@ -32,14 +32,14 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
-| 2p | **Pilot: data and functions** (design 15, review 30): the carriers in plain structs and functions, measured against the current design | **next** (branch `pilot-data-functions`, from `conveyor-network`: the work committed 2026-11-15) |
+| 2p | **Data and functions, first slice** (design 15, review 30: the direction, decided 2026-11-15): the carriers and their drives as plain data and functions, measured against the code before | **next** (branch `pilot-data-functions`, from `conveyor-network`: the work committed 2026-11-15) |
 | 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); **2c.2d next** (a first slot server: grant when the merge point is free), then 2c.2c (routing) |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
 | 4 | Identification stations | not started |
 | 5 | The plant (`complete_plant.json`) on the network | not started |
 | 6 | When a plant needs them: indexed carriers, job stations, drives | not started |
-| 7 | Retire the old classes | not started |
+| 7 | Retire the old classes, and the wrappers left by the move to data and functions | not started |
 
 ## Done
 
@@ -515,10 +515,11 @@ the all-four run is reported. With routing, chute 1 takes its share: the
 line holds far less often (today every load goes to chute 2, which fills
 every ~25 s and holds the line 10 s).
 
-## Pilot: data and functions (next, branch `pilot-data-functions`)
+## Step 2p: data and functions, the first slice (next, branch `pilot-data-functions`)
 
-Design 15, review 30, Q31. Before 2c.2d: if the style is taken, the slot
-server and routing are written in it from the start, at no extra cost.
+Design 15, review 30, Q31 (decided: the direction); the rules in
+`docs/ax-design-guide.md` section P. Before 2c.2d, so the slot server and
+routing are written in the style from the start.
 
 **What.** The merge demo's carriers and their drives in the new style:
 - `TYPE Carrier` (its settings: path, ports, eyes, width, design speed; its
@@ -542,10 +543,12 @@ server and routing are written in it from the start, at no extra cost.
 | time to add a belt | add one belt to the demo (geometry, link, drive, tag): steps and minutes |
 | nothing lost | AxUnit (166), `tools/test_plant_demo.py` (11, with `LayoutMatchTest`), the topology tests, `apax verify`'s checks |
 
-**Decision.** Go - clearly fewer lines and concepts, no test lost: the
-style goes into `docs/ax-design-guide.md`, the pilot branch is merged, and
-the rest of the network (loads, gates, zone) moves when its step touches it.
-No-go: the branch is dropped; the current design stays.
+**Then.** The measures tune the rules (design 15, guide section P) - not
+the direction. With every test passing, the branch is merged; the rest of
+the network moves slice by slice when its step touches it: the loads and
+gates with routing (2c.2c), the zone and panel with them, the slot server
+written in the style (2c.2d). Plan step 7 retires the wrappers and the
+legacy classes.
 
 ## Step 3a: merges by schedule (reviews 20-25; design 4.5, 4.7, 4.8)
 
@@ -640,11 +643,11 @@ runs with no collision, and the validator passes it.
    stop the PLC: the simulator stops the belts), monitored with
    `apax run monplc` and the 3D page's tag monitor; the tracked loads in
    its view "Tracked loads" (`sim_query.py tracking` for the summary).
-2. **The pilot** (next): data and functions for the carriers, measured;
-   go or no-go (Q31).
+2. **Step 2p** (next): data and functions, the first slice - the carriers
+   and their drives - measured against the code before.
 3. **2c.2d**: a first slot server (grant when the merge point is free), so
-   the side inductions run with their requests - in the style the pilot
-   decided.
+   the side inductions run with their requests - written as data and
+   functions.
 4. **2c.2c**, **2c.3**: routing by destination on the tracked loads,
    checked against the physics with all four inductions.
 5. **3a.2-3a.5**: merges by schedule (the slot table, the policy, the speed
