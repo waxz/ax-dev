@@ -32,7 +32,7 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
-| 2p | **Data and functions** (design 15, reviews 30-34): belt control (every belt by name, a policy per belt, merges) apart from the load tracker (paths, eyes, loads, hand-overs), measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: the library - belt control with a policy per belt and a merge policy, apart from the load tracker; reviews 30-34; AxUnit 178); **2p.2 next**: the merge demo on it (its side merges as `Merge`s: what 2c.2d was for) |
+| 2p | **Data and functions** (design 15, reviews 30-34): belt control (every belt by name, a policy per belt, merges) apart from the load tracker (paths, eyes, loads, hand-overs), measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: the library - belt control with a policy per belt and a merge policy, apart from the load tracker; reviews 30-34; AxUnit 178); **2p.2 in progress**: `MergeDemo`'s tracker built from the layout (generated geometry, its hand-overs; validated: 25 belts compared, 0 errors); next its control |
 | 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); 2c.2d (a first slot server) **taken into 2p.2** (the side merges as `Merge`s); then 2c.2c (routing), on the new library |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
@@ -555,7 +555,32 @@ take a field of a function's result (`LinePath(...).Length_um`). Stride
 scheduling replaced a longest-weighted-wait rule that the test showed gives
 1 : 1 turns whatever the shares when the pitch is the bottleneck.
 
-### 2p.2 The merge demo on it (next)
+### 2p.2 The merge demo on it (in progress)
+
+**Started (2026-11-15): the tracker, built from the simulator's layout.**
+- `tools/line_from_layout.py` generates the tracker's geometry from the
+  layout (guide P7): `tests/plant-demo/src/merge_track.st`, never edited -
+  `MergeTrack` (every belt, sink and sensor on a belt by its layout name:
+  25 belts, 2 chutes, 11 eyes), `ConfigureMergeTrack` (paths as the
+  designer's "AX / PLC geometry" states them, widths, the chutes as sinks -
+  each from the end of the belt that ends in it -, every eye's place) and
+  `UpdateMergeTrackEyes` (each eye with its belt). `apax run
+  line_from_layout`.
+- `MergeDemo` (`merge_demo.st`), beside `MergeLine` until it passes the same
+  tests: its `track`, configured from the generated geometry, and its flow
+  - the 26 hand-overs written by hand in flow order (downstream first; the
+  side merges `side := TRUE`; the wheels' route 1 out of their side at
+  0.5 m onto `belt_7`).
+- Validated against the layout (`apax run line_layout_check`): 27 tracked
+  belts, 26 hand-overs, 11 eyes read; 25 belts compared with the layout,
+  their ends and eyes matching; 0 errors. The validator learnt on the way:
+  names compared as ST compares them (not case-sensitive), a named constant
+  read as a hand-over's argument, the layout's points with their height,
+  and a side hand-over *out of* a junction (the next belt starts on its
+  surface) apart from one *into* a belt's side.
+
+**Next in 2p.2:** the control (items 1-4 below), the loads on the tracker
+(items 6-7), then `tools/test_plant_demo.py` switched to `MergeDemo`.
 
 `tests/plant-demo`: `MergeLine` rewritten in its two parts; what
 `tools/test_plant_demo.py` checks stays (the TCP link, the loop check,

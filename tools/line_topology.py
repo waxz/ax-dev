@@ -21,8 +21,10 @@ Checks (error unless said):
     at its end); a sink hands nothing on (warning)
   - an end-to-end hand-over: the belt's end meets the next one's start
     (within --join-tolerance) and turns no more than --heading-tolerance
-  - a side hand-over (side := TRUE): the load's exit point lies on the next
-    belt's surface (along it, and within its width across)
+  - a side hand-over (side := TRUE): onto a belt's side, the load's exit
+    point lies on the next belt's surface (along it, within its width across);
+    out of a junction's side (atS_um given), the next belt starts on the
+    junction's surface at that point
   - every eye is updated with exactly one belt, and lies on it
 With --layout (the simulator's layout JSON; run in the simulator's
 environment): each tracked belt (its name, --prefix taken off) against the
@@ -86,6 +88,10 @@ class Line:
     eye_belts: Dict[str, List[str]] = field(default_factory=dict)   # eye -> the belts it is updated with
     findings: List[Finding] = field(default_factory=list)
     compared: int = 0
+    spelling: Dict[str, str] = field(default_factory=dict)          # key -> the name as the source writes it
+
+    def name(self, k: str) -> str:
+        return self.spelling.get(k, k)
 
     def add(self, level: str, text: str):
         self.findings.append(Finding(level, text))
@@ -142,6 +148,15 @@ _ARG = re.compile(r"(\w+)\s*:=\s*([^,]+)")
 _COMMENT = re.compile(r"//[^\n]*|\(\*.*?\*\)", re.DOTALL)
 
 
+def key(name: str, line: "Line" = None) -> str:
+    """A name as ST compares it: not case-sensitive (st_sim keeps struct
+    fields upper-case; the source writes them as declared)."""
+    written = name.replace("THIS.", "").replace("this.", "").strip()
+    if line is not None:
+        line.spelling.setdefault(written.upper(), written)
+    return written.upper()
+
+
 def _literal_int(text: str) -> Optional[int]:
     m = re.fullmatch(r"\s*(?:\w+#)?(-?\d+)\s*", text)
     return int(m.group(1)) if m else None
@@ -168,24 +183,41 @@ def read(sources: List[str], app_files: List[Path], cls: str, configure: str) ->
     result = app.call(configure)
     if result is not None and int(result) != 0:
         line.add("warning", f"{configure} returned {result}")
+    declared = {}
     for name, s in walk(app):
         t = s.type_name.upper()
         if t == BELT_TYPE:
-            line.belts[name] = Belt(name, path_of(s["Path"]), float(s["Width_m"]), bool(s["Sink"]))
+            line.belts[key(name)] = Belt(name, path_of(s["Path"]), float(s["Width_m"]), bool(s["Sink"]))
+            declared[key(name)] = name
         elif t == EYE_TYPE:
-            line.eyes[name] = int(s["S_um"])
+            line.eyes[key(name)] = int(s["S_um"])
+            declared[key(name)] = name
+
+    def number(text: Optional[str]) -> Optional[int]:
+        """A literal, or a constant of the application (WHEELS_OUTLET_UM)."""
+        if text is None:
+            return None
+        value = _literal_int(text)
+        if value is None:
+            try:
+                value = int(app[text.replace("THIS.", "").strip()])
+            except Exception:                                   # noqa: BLE001 - not one it can read
+                line.add("warning", f"cannot read {text!r} (a literal or a constant of the class)")
+        return value
     for kind, args, where in calls(app_files):
         if kind == "HANDOVER":
-            route = _literal_int(args.get("route", "0"))
-            at = args.get("ats_um")
+            route = number(args.get("route", "0"))
             line.hand_overs.append(HandOver(
-                args.get("frombelt", "?").replace("THIS.", ""), args.get("tobelt", "?").replace("THIS.", ""),
+                key(args.get("frombelt", "?"), line), key(args.get("tobelt", "?"), line),
                 side=args.get("side", "FALSE").upper().endswith("TRUE"),
                 route=route if route is not None else 0,
-                at_s_um=_literal_int(at) if at is not None else None, where=where))
+                at_s_um=number(args.get("ats_um")), where=where))
         else:
-            eye = args.get("eye", "?").replace("THIS.", "")
-            line.eye_belts.setdefault(eye, []).append(args.get("belt", "?").replace("THIS.", ""))
+            line.eye_belts.setdefault(key(args.get("eye", "?"), line), []).append(key(args.get("belt", "?"), line))
+    for k, written in declared.items():
+        line.spelling.setdefault(k, written)                    # no call names it: as declared
+    for k, b in line.belts.items():
+        b.name = line.name(k)
     return line
 
 
@@ -201,7 +233,7 @@ def check(line: Line, join_tol_m: float = 0.005, heading_tol_deg: float = 2.0):
     for h in line.hand_overs:
         bad = [n for n in (h.from_belt, h.to_belt) if n not in line.belts]
         if bad:
-            line.add("error", f"{h.where}: HandOver names no tracked belt: {', '.join(bad)}")
+            line.add("error", f"{h.where}: HandOver names no tracked belt: {', '.join(line.name(n) for n in bad)}")
             continue
         out_of.setdefault(h.from_belt, []).append(h)
         a, b = line.belts[h.from_belt], line.belts[h.to_belt]
@@ -219,6 +251,16 @@ def check(line: Line, join_tol_m: float = 0.005, heading_tol_deg: float = 2.0):
             elif turn > heading_tol_deg:
                 line.add("error", f"{h.where}: {a.name} -> {b.name}: a turn of {turn:.1f} deg at the join "
                                   f"(end to end; a side join is side := TRUE)")
+        elif h.at_s_um is not None:
+            # out of a junction's side: the next belt starts on its surface, at that point along it
+            start = b.path.inlet()
+            _st, s_um, lateral_um = a.path.locate(start.x_m, start.y_m)
+            near = abs(s_um - h.at_s_um) <= (b.width_m / 2 + join_tol_m) * 1e6
+            across = abs(lateral_um) <= (a.width_m / 2 + join_tol_m) * 1e6
+            if not (near and across):
+                line.add("error", f"{h.where}: {a.name} -> {b.name}: {b.name} starts at ({start.x_m:.3f}, "
+                                  f"{start.y_m:.3f}), not on {a.name}'s surface at {h.at_s_um / 1000:.0f} mm "
+                                  f"({s_um / 1000:.0f} mm along, {lateral_um / 1000:.0f} mm across)")
         else:
             _st, s_um, lateral_um = b.path.locate(exit_pose.x_m, exit_pose.y_m)
             on = -join_tol_m * 1e6 <= s_um <= b.path.length_um + join_tol_m * 1e6
@@ -227,24 +269,26 @@ def check(line: Line, join_tol_m: float = 0.005, heading_tol_deg: float = 2.0):
                 line.add("error", f"{h.where}: {a.name} -> {b.name}: the load leaves at "
                                   f"({exit_pose.x_m:.3f}, {exit_pose.y_m:.3f}), not on {b.name}'s surface "
                                   f"({s_um / 1000:.0f} mm along, {lateral_um / 1000:.0f} mm across)")
-    for b in line.belts.values():
-        if b.sink and b.name in out_of:
+    for k, b in line.belts.items():
+        if b.sink and k in out_of:
             line.add("warning", f"{b.name}: a sink that hands loads on")
-        elif not b.sink and b.name not in out_of:
+        elif not b.sink and k not in out_of:
             line.add("error", f"{b.name}: hands no load on (no HandOver from it, not a sink): its loads would stop at its end")
     for eye, s_um in line.eyes.items():
         belts = line.eye_belts.get(eye, [])
+        shown = line.name(eye)
         if len(belts) != 1:
-            line.add("error", f"{eye}: updated with {len(belts)} belt(s) ({', '.join(belts) or 'none'}): one, by EyeUpdate")
+            line.add("error", f"{shown}: updated with {len(belts)} belt(s) "
+                              f"({', '.join(line.name(b) for b in belts) or 'none'}): one, by EyeUpdate")
             continue
         b = line.belts.get(belts[0])
         if b is None:
-            line.add("error", f"{eye}: EyeUpdate names no tracked belt: {belts[0]}")
+            line.add("error", f"{shown}: EyeUpdate names no tracked belt: {line.name(belts[0])}")
         elif not 0 <= s_um <= b.path.length_um:
-            line.add("error", f"{eye}: at {s_um / 1000:.0f} mm, off {b.name} ({b.path.length_um / 1000:.0f} mm long)")
+            line.add("error", f"{shown}: at {s_um / 1000:.0f} mm, off {b.name} ({b.path.length_um / 1000:.0f} mm long)")
     for eye in line.eye_belts:
         if eye not in line.eyes:
-            line.add("error", f"EyeUpdate names no eye: {eye}")
+            line.add("error", f"EyeUpdate names no eye: {line.name(eye)}")
 
 
 def check_layout(line: Line, layout: str, prefix: str, tol_m: float = 0.02):
@@ -260,29 +304,31 @@ def check_layout(line: Line, layout: str, prefix: str, tol_m: float = 0.02):
         line.add("error", f"--layout: the simulator's geometry code is not available ({exc}): nothing compared")
         return
     config = load_config(layout)
-    belts = {b.id: b for b in config.belts}
+    belts = {b.id.upper(): b for b in config.belts}
     devices = ax_geometry.layout_geometry(config)["devices"]
     eyes_on: Dict[str, List[int]] = {}
     for eye, owners in line.eye_belts.items():
         if eye in line.eyes and len(owners) == 1:
             eyes_on.setdefault(owners[0], []).append(line.eyes[eye])
-    for b in line.belts.values():
-        short = b.name.split(".")[-1]
-        layout_id = short[len(prefix):] if prefix and short.startswith(prefix) else short
-        lb = belts.get(layout_id)
+    for k, b in line.belts.items():
+        short = k.split(".")[-1]
+        wanted = short[len(prefix):] if prefix and short.startswith(prefix.upper()) else short
+        lb = belts.get(wanted)
         if lb is None:
-            line.add("info", f"{b.name}: no belt {layout_id!r} in the layout")
+            line.add("info", f"{b.name}: no belt {wanted.lower()!r} in the layout")
             continue
+        layout_id = lb.id
         path = ax_geometry.belt_path(config, lb)
         if not path.segments or not b.path.segments:
             continue
         line.compared += 1
-        for which, (x, y), pose in (("start", path.start, b.path.inlet()), ("end", path.end, b.path.outlet())):
+        for which, point, pose in (("start", path.start, b.path.inlet()), ("end", path.end, b.path.outlet())):
+            x, y = point[0], point[1]
             gap = math.hypot(x - pose.x_m, y - pose.y_m)
             if gap > tol_m:
                 line.add("error", f"{b.name}: its {which} is at ({pose.x_m:.3f}, {pose.y_m:.3f}); "
                                   f"the layout's {layout_id} at ({x:.3f}, {y:.3f})")
-        have = sorted(s / 1e6 for s in eyes_on.get(b.name, []))
+        have = sorted(s / 1e6 for s in eyes_on.get(k, []))
         for d in devices:
             if d["kind"] in ("eye", "banner") and d["belt"] == layout_id:
                 near = [h for h in have if abs(h - d["s"]) <= tol_m]

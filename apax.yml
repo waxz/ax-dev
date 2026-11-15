@@ -40,6 +40,13 @@ scripts:
   # calls checked (design 15); plant_topology.py above is the first generation's (src/network)
   line_topology:
     - python tools/line_topology.py --project tools/fixtures/line_demo --class AxDev.Fixtures.LineDemo
+    - python tools/line_topology.py --project tests/plant-demo --class AxDev.Tests.PlantDemo.MergeDemo
+  # the merge demo's tracker geometry (tests/plant-demo/src/merge_track.st), generated from the
+  # layout (guide P7); and the merge demo against it (in the simulator's environment)
+  line_from_layout:
+    - uv run --project $CONVEYOR_SIMULATOR python tools/line_from_layout.py $CONVEYOR_SIMULATOR/merge_demo.json --name MergeTrack --namespace AxDev.Tests.PlantDemo --output tests/plant-demo/src/merge_track.st
+  line_layout_check:
+    - uv run --project $CONVEYOR_SIMULATOR python tools/line_topology.py --project tests/plant-demo --class AxDev.Tests.PlantDemo.MergeDemo --layout $CONVEYOR_SIMULATOR/merge_demo.json
   # the sorting demo against its plant model: start / stop from the panel,
   # even load ids to chute 1, odd to chute 2 (add --html <file> for a report)
   sort_demo:

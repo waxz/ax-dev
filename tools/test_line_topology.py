@@ -50,7 +50,7 @@ class LineTopologyTest(unittest.TestCase):
         self.assertEqual(len(line.belts), 5, sorted(line.belts))           # what it read: never nothing
         self.assertEqual(len(line.hand_overs), 4)
         self.assertEqual(len(line.eyes), 2)
-        self.assertEqual(line.eye_belts["track_side_eye"], ["track_side"])
+        self.assertEqual([line.name(b) for b in line.eye_belts["TRACK_SIDE_EYE"]], ["track_side"])
 
     def test_a_belt_that_hands_nothing_on(self):
         line = validate([("            HandOver(fromBelt := track_outfeed, toBelt := track_chute);\n", "")])
