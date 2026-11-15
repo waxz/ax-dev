@@ -32,7 +32,7 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
-| 2p | **Data and functions, first slice** (design 15, review 30: the direction, decided 2026-11-15): the carriers and their drives as plain data and functions, measured against the code before | **next** (branch `pilot-data-functions`, from `conveyor-network`: the work committed 2026-11-15) |
+| 2p | **Data and functions, first slice** (design 15, reviews 30-31): named carriers, eyes, loads riding in their carrier and `HandOver` calls instead of a network, measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: `src/line`, 834 lines; AxUnit 173), **2p.2 next** (the merge demo on it) |
 | 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); **2c.2d next** (a first slot server: grant when the merge point is free), then 2c.2c (routing) |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
@@ -521,18 +521,33 @@ Design 15, review 30, Q31 (decided: the direction); the rules in
 `docs/ax-design-guide.md` section P. Before 2c.2d, so the slot server and
 routing are written in the style from the start.
 
-**What.** The merge demo's carriers and their drives in the new style:
-- `TYPE Carrier` (its settings: path, ports, eyes, width, design speed; its
-  state: travel, eyes' edges, jam, full, drive command), `Eye`, `Link`;
-- `SenseCarrier`, `ActCarrier` (and the eye's `EyeUpdate`) as functions over
-  them; the path functions (`PoseAt`, `Locate`) on the path data;
-- `MergeLine`: `carriers : ARRAY[1..27] OF Carrier`, the index the
-  carrier's id and its tag arrays' index (no `Put`, `ICarrierScan`,
-  `Plant_TagIndex` mapping, `Network.Add` order); its geometry a data
-  table; `LoadManager` and the gates keep working (a carrier id is the
-  index);
-- `ContinuousCarrier` meanwhile a thin wrapper over the functions (the
-  sort demo and the AxUnit tests unchanged).
+**What** (review 31: by name, no network object):
+- **2p.1 the library slice** (`AxDev.Logistics.Line`, `src/line`):
+  `PathSegment` with `LinePath`, `ArcPath`, `PathPoseAt`, `PathLocate`;
+  `Eye` with `EyeUpdate`; `Carrier` (path, width, speed, its drive's
+  feedback and command, travel, jam, full, its loads) with `SenseCarrier`,
+  `ActCarrier`, `CarrierJam`; `Load` riding in its carrier with
+  `CreateLoad`, `PlaceLoad`, `SetLoadLength`, `SetLoadWidth`, `NearestLoad`,
+  `LeadingLoad`, `PoseOfLoad`; `HandOver(fromCarrier, toCarrier)` (end to end, at a side,
+  out of a junction's side by route). AxUnit tests; the first generation
+  (`src/network`) untouched. **Done (2026-11-15):** 834 lines in
+  `libs/axdev-logistics/src/line` (path, carrier and eye, loads and
+  `HandOver`); `LineTest`, 7 tests (the paths in lockstep with
+  `ConveyorPath`; travel, an eye's edge, a jam; loads found and placed; end
+  to end, into a chute, a junction by route, no room, a side merge). AxUnit
+  173. Two AX facts met: `TO` is reserved (the parameters are
+  `fromCarrier` / `toCarrier`); an array bound in a library type is a
+  literal (no namespace constant), so the per-carrier slot count is written
+  once, in `Carrier.Loads`, and every loop takes its bounds from the array
+  (`NextLoadSlot`).
+- **2p.2 the merge demo on it**: `MergeLine` with named carriers and eyes
+  (the layout's names), the hand-overs written out in flow order, the
+  inductions and gates as functions over named data, the drives' tags by
+  name (the tag arrays only for the 16 display slots); `plant_topology.py`
+  reads named `Carrier` variables and the `HandOver` calls;
+  `tools/test_plant_demo.py` unchanged in what it checks.
+- **2p.3 measure and tune** (below), then the guide (section P) and the
+  design (15) from what it showed.
 
 **Measured, against branch `conveyor-network` (the code before the pilot):**
 

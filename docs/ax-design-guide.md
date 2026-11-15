@@ -112,10 +112,11 @@ keep the concepts few and avoid the class traps of AX (a class is no
 `VAR_INPUT`; an in/out class stored in an interface may be a copy; no
 `REF_TO`). Section B applies to the classes this section still allows.
 
-**P1 (MUST) State in plain data types, in one place.** A thing's settings
-and state are a `TYPE ... STRUCT`, in separate parts (`Setting`, `State`);
-the things of a kind in an array; the application's data in one global
-(`line`), monitored by name.
+**P1 (MUST) State in plain data types, by name.** A thing's settings and
+state are a `TYPE ... STRUCT`, kept apart in it; each piece of equipment is
+a named variable of it, named as in the layout (`belt_2_a : Carrier`),
+monitored by name. Arrays only for anonymous, interchangeable slots (the
+loads on a carrier, display slots), never for named equipment (review 31).
 
 **P2 (MUST) Logic in functions.** A `FUNCTION` takes its data as
 parameters (`VAR_IN_OUT` for what it updates) and returns its result: no
@@ -123,13 +124,14 @@ hidden state, no globals inside. A pure calculation takes values only
 (`TravelFromCounts`, `PathPoseAt`). A scan step is a loop calling one.
 
 ```st
-FOR i := 1 TO N DO SenseCarrier(line.carriers[i], tags.beltDriveFeedbacks[i], now); END_FOR;
+SenseCarrier(c := belt_2_a, now_ns := now);
+HandOver(fromCarrier := belt_2_a, toCarrier := belt_2_b);
 ```
 
-**P3 (MUST) One identity: the index.** A carrier, an eye, a link, a drive is
-its index, the same in the data's arrays and in the generated tag arrays.
-The number is given, never implied by the order of calls (review 29); a
-load is kept by its slot and `Id`.
+**P3 (MUST) One identity: the name.** A carrier, an eye, a gate is its
+variable's name, the layout's; nothing is reached by a number that the
+order of calls implies (review 29). A load is its `Id`. The flow is written
+out by name (`HandOver(fromCarrier, toCarrier)`), not held in a topology object.
 
 **P4 (SHOULD) A class only where it earns it.** Where it guards a protocol
 or a rule the caller must not break (a station's request and response, the
@@ -494,7 +496,7 @@ public is an API; renaming it is a breaking change.
 For a review, or before handing over a change:
 
 - [ ] **A1 A2 A3:** in the right layer and namespace; no globals or addresses in a library
-- [ ] **P1 P2 P3:** state in plain data in one place; logic in functions; the index as the identity
+- [ ] **P1 P2 P3:** state in plain data, by name; logic in functions; no equipment by index
 - [ ] **P4 P5:** a class only for a protocol, rule or resource; variants as data
 - [ ] **B1 B3 B7:** for the classes P4 allows: interfaces at boundaries; explicit access; state private; no `REF_TO`
 - [ ] **C1 C2 C4 C5:** bounded per scan; `now_ns` passed in; FBs called every scan; execute / done protocol
