@@ -43,6 +43,7 @@ layout.
 | 25 | **The exchange is two arrays**, `Requests` (each written by its induction) and `Responses` (written by the server), one entry per induction: one request per induction, an id the response echoes (and `IdCheck` against torn copies), states that only go forward, rewritten every scan; times relative, the round trip measured, so no common clock. The same arrays cross PLCs as **PROFINET cyclic data** (I-device transfer areas), not TCP (4.8.2) |
 | 26 | **Simpler for a PLC programmer** (evaluated against the design guide): routing is the program's **policy code** end to end (`CarrierDecision`, the leads and the actuator ownership removed; `LoadManager` gives `Leading` / `Trailing` / `SetRoute`); a path is **one segment** (`ConveyorPath` without lifts, joins, `PoseAt` / `Advance`); `ICarrier` has 7 methods (was 14); unused API removed (`Network.Upstream` / `LinkAt`, `LoadManager.FindArchived`, carrier kinds not built). The network code is 1 437 lines (was 1 873) (2.2, 4.4) |
 | 27 | **Operating against a simulator** (the PLCSIM runs, lessons in `docs/lessons-learned.md`): **hold is not stop** - waiting conditions (a full chute, the plant not moving) hold the zone's carriers with `Running` kept and resume by themselves, RUN blinking; faults, safety and a lost link stop (8, 11 S3, S9); a **heartbeat both ways** on the link (S9); plant events timed only while the plant moves, and the **travel measured from the plant** (drive speed or encoder) when it is available - the CPU's clock is not the plant's (3.4, Q30) |
+| 33 | **A belt's control policy** (2026-11-15, the user, in step 2p): a belt is not just on / off by its jam eye: its control has a **policy** - `GapPolicy` (a feeder holds a load at its end until the next belt has moved a **pitch** since the last one: the loads land a pitch apart, at the edge of two belts) or `IndexPolicy` (a belt **fills itself** a pitch per load arriving at its entry, holds full, runs out when released), or none (it runs while permitted). Both need only the belt's **end eyes and travel** - no geometry: the belt's control measures its travel (from its drive's feedback), and the tracker reads it (one measurement). Per belt: `BeltSense`, its policy, `BeltAct` (1, 15) |
 | 32 | **Control apart from tracking** (2026-11-15, the user, in step 2p): a belt's **control** needs only its start / stop, its jam and occupied eyes and its drive's fault - `Belt` with `BeltControl`, `ChuteBin` with `ChuteControl`, no geometry, no loads; **only the load tracker** knows where things are - each `TrackedBelt`'s path and travel, each `Eye`'s place, the loads and the hand-overs between belts (`HandOver(fromBelt, toBelt)`), and a program tracks loads only where it needs them (routing, merging) (1, 15) |
 | 31 | **By name, no network object** (2026-11-15, the user, at the start of step 2p): equipment is **named variables** (`belt_2_a : Carrier`, `belt_2_gate : Eye`, named as in the layout), **not array entries** - an index is hard to read and to check; arrays only for anonymous, interchangeable slots (the loads on a carrier, the display slots, the exchange's entries). **No `Network`**: the flow is the program's `HandOver(fromCarrier := ..., toCarrier := ...)` calls, by name, in flow order; **loads ride inside their carrier** (no global table: a hand-over moves the load) (15, 7.1) |
 | 30 | **Data and functions, essential objects** (**the direction**, decided 2026-11-15; first slice on branch `pilot-data-functions`): state in plain structs held in arrays, logic in functions over them, the **array index as the identity** everywhere (tags, carriers, links); a class only where it guards a protocol or rule, an interface only for real variety - to lower the learning curve for a PLC programmer and avoid the class traps met in AX (15, Q31) |
@@ -56,8 +57,8 @@ the carriers stand **stations** that the PLC sends requests to.
 
 | Building block | What it is | Written as (section 15) |
 |---|---|---|
-| **Belt control** | runs a belt: start / stop, its jam eye, its drive's fault; a chute's full eye | named variables of `Belt` (`belt_2_a`) and `ChuteBin`, functions `BeltControl`, `ChuteControl`: **no geometry, no loads** (review 32) |
-| **Load tracker** | follows loads where the program needs them (routing, merging): each belt's path and travel, each eye's place, the loads riding on the belts | named variables of `TrackedBelt` and `Eye` (named as the layout's belts and sensors), functions `TrackTravel`, `EyeUpdate`; only the tracker knows geometry |
+| **Belt control** | runs a belt by a **policy**: a pitch between the loads it hands on (gap), or filling itself a pitch per load (index), or plain run; its end eyes, its travel, its jam eye, its drive's fault; a chute's full eye | named variables of `Belt` (`belt_2_a`) and `ChuteBin`; per scan `BeltSense`, its policy (`GapPolicy`, `IndexPolicy`), `BeltAct`; `ChuteControl`: **no geometry, no loads** (reviews 32, 33) |
+| **Load tracker** | follows loads where the program needs them (routing, merging): each belt's path, each eye's place, the loads riding on the belts, on the travel the belts' control measures | named variables of `TrackedBelt` and `Eye` (named as the layout's belts and sensors), functions `TrackTravel` (the belt's `Travel_um`), `EyeUpdate`; only the tracker knows geometry |
 | **Station** | serves a load: sends a **request** to a device and acts on its **response**, which may come scans later | a **class** (`MeasureStation`, `JobStation`): it guards a protocol with a device; its link behind `IDeviceLink` |
 | **Decision** | a choice about one load (which outlet, when to release) is **the application's policy code**: it finds the load, sets its route and drives the actuator; the library only carries the load along the route (4.4, review 26) | the application's functions over the line's data (`LeadingLoad`, `SetRoute`) |
 | **Schedule** | the order and place of loads merging: an **induction asks** a slot server (in this PLC, or another over PROFINET cyclic data) for a slot, the server answers, the induction **tracks** the slot until its load is on it; two arrays, one entry per induction, matched by id (4.8) | the exchange's two arrays are data; the induction controller a **class** (it guards the exchange's rules); the server's schedule the application's function |
@@ -75,7 +76,7 @@ reviews 7 and 8):**
   a PLC programmer knows from data blocks and user types. Arrays only for
   anonymous slots (the loads on a carrier).
 - **Logic in functions.** Each step of the scan is a function over that
-  data (`BeltControl`, `TrackTravel`, `HandOver`, ...): its inputs and
+  data (`BeltSense`, `GapPolicy`, `BeltAct`, `HandOver`, ...): its inputs and
   outputs are its parameters, no hidden state; a pure calculation
   (`TravelFromCounts`, `PathPoseAt`) is a function of values only. Tested
   as data in, data out.
@@ -410,7 +411,7 @@ A point reacts when a load reaches it (5.2).
 ### 4.1 Two classes, one shape (Q18)
 
 *Written as data and functions (section 15): `Carrier` and `IndexedCarrier`
-are data types - since review 32 a belt's control (`Belt`, `BeltControl`) apart from the tracker's view of it (`TrackedBelt`, `TrackTravel`) - (and the
+are data types - since review 32 a belt's control (`Belt`: `BeltSense`, its policy, `BeltAct`) apart from the tracker's view of it (`TrackedBelt`, `TrackTravel`) - (and the
 indexed ones'); "class" below means the concept.*
 
 Loads move in one of two ways, and each way is one FINAL class. Both have
@@ -1640,7 +1641,7 @@ by the program.
 ## 9. Scan order
 
 *Since review 31 every step is a call per named carrier (section 15):
-`BeltControl(belt_2_a, ...)`, and where loads are tracked `TrackTravel`, `EyeUpdate`, the `HandOver` calls.*
+`BeltSense(belt_2_a, ...)`, its policy, `BeltAct(...)`, and where loads are tracked `TrackTravel`, `EyeUpdate`, the `HandOver` calls.*
 
 1. Copy the I/O image into the carriers' and stations' fields.
 2. Every carrier's `Sense`: travel, speed, sensor edges.
@@ -1955,7 +1956,7 @@ the library and the applications are written in it, slice by slice
 | What | Is | Example |
 |---|---|---|
 | state and settings | a `TYPE ... STRUCT` (a user type); each piece of equipment **a named variable** of it, named as in the layout | `belt_2_a : Belt`; the tracker's `track_belt_2_a : TrackedBelt`, `track_belt_2_gate : Eye` |
-| logic | a `FUNCTION` taking its data `VAR_IN_OUT` (or `VAR_INPUT`) and returning a result | `BeltControl(belt, permit, reset, now)`, `TrackTravel(belt, command_mps, now)`, `HandOver(fromBelt, toBelt)` |
+| logic | a `FUNCTION` taking its data `VAR_IN_OUT` (or `VAR_INPUT`) and returning a result | `BeltSense(belt, now)`, `GapPolicy(feeder, receiverTravel_um)`, `BeltAct(belt, permit, reset)`, `HandOver(fromBelt, toBelt)` |
 | a pure calculation | a `FUNCTION` of values only | `TravelFromCounts`, `PoseAt(path, s)`, `EyeEdge` |
 | identity | **the name** (review 31); arrays only for anonymous slots | `belt_2_a`; a load by its `Id` |
 | the flow | **no network object**: the tracker's `HandOver(fromBelt, toBelt)` calls by name, in flow order; loads ride inside their tracked belt | `HandOver(fromBelt := track_belt_2_e, toBelt := track_belt_2)` |
@@ -1966,10 +1967,12 @@ the library and the applications are written in it, slice by slice
 A scan is then a few loops:
 
 ```
-// control: every belt, by name - no geometry
-BeltControl(belt := belt_2_a, permit := run AND NOT client_2.Hold, reset := reset, now_ns := now);
+// control: every belt, by name, its policy - no geometry
+BeltSense(belt := belt_2_a, now_ns := now);
+GapPolicy(feeder := belt_2_a, receiverTravel_um := belt_2_b.Travel_um);   // a pitch onto belt_2_b
+BeltAct(belt := belt_2_a, permit := run AND NOT client_2.Hold, reset := reset);
 // the tracker, where loads are followed: travel, eyes, hand-overs by name, in flow order
-TrackTravel(belt := track_belt_2_a, command_mps := belt_2_a.Speed_mps, now_ns := now);
+TrackTravel(belt := track_belt_2_a, travel_um := belt_2_a.Travel_um);
 EyeUpdate(eye := track_belt_2_gate, belt := track_belt_2_a, now_ns := now);
 HandOver(fromBelt := track_belt_2_a, toBelt := track_belt_2_b);
 HandOver(fromBelt := track_belt_2, toBelt := track_infeed, side := TRUE);   // a side merge: where it is
@@ -2005,10 +2008,10 @@ in between.
 | Concept (sections 3-8) | Data | Functions | A class? |
 |---|---|---|---|
 | a carrier's path (2.2) | `PathSegment` (one line or one arc) | `LinePath`, `ArcPath`, `PathPoseAt`, `PathLocate` | no |
-| a belt's control (4.2, review 32) | `Belt`: design speed, jam time; its jam eye, its drive's fault; its run and speed command; jammed, faulted | `BeltControl` | no |
+| a belt's control (4.2, reviews 32, 33) | `Belt`: design speed, jam time, pitch; its entry, exit and jam eyes, its drive's feedback and fault; its run and speed command; its travel; jammed, faulted; its policy's hold | `BeltSense`, `BeltAct`; a policy: `GapPolicy` (a pitch between the loads it hands on), `IndexPolicy` (fill itself a pitch per load) | no |
 | a chute's control | `ChuteBin`: its full eye, full time; full | `ChuteControl` | no |
 | an eye, as the tracker sees it (3.3) | `Eye`, a named variable per sensor: its place along its belt, filter; its edges on the belt's travel | `EyeUpdate` | no |
-| a belt, as the tracker sees it | `TrackedBelt`: its path, width, a sink or not; its drive's position feedback; its travel; **its loads** | `TrackTravel` | no |
+| a belt, as the tracker sees it | `TrackedBelt`: its path, width, a sink or not; its travel (the control's); **its loads** | `TrackTravel` | no |
 | the flow (7) | none | the tracker's `HandOver(fromBelt, toBelt)`: end to end, at a side (`side`), out of a junction's side (`route`, `atS_um`), into a sink | no |
 | a drive (3.2, 3.4) | the belt's run and speed command, its fault (control); its position feedback (tracker): to and from the tags by name | per mode: `TravelFromCounts`, `SpeedFromRpm`, ... | not until a protocol needs a state machine |
 | loads (5) | `Load`, inside its tracked belt (its slots: `LOADS_PER_BELT`) | `CreateLoad`, `PlaceLoad`, `SetLoadLength`, `SetLoadWidth`, `NearestLoad`, `LeadingLoad`, `PoseOfLoad` | no |

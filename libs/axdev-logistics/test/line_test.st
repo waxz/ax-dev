@@ -14,6 +14,9 @@ NAMESPACE AxDev.Logistics.Tests
         VAR
             oldLine, oldArc : ConveyorPath;             // paths_are_the_first_generations only
             motor : Belt;                               // a_belt_runs_and_a_jam_faults_it only
+            feeder, receiver : Belt;                    // a_feeder_makes_the_pitch only
+            filler : Belt;                              // a_belt_fills_itself_at_pitch only
+            source : Belt;                              // the_tracker_s_travel_and_eye only
             bin : ChuteBin;                              // a_belt_runs_and_a_jam_faults_it only
             tracked : TrackedBelt;                      // the_tracker_s_travel_and_eye only
             gate : Eye;                                 // the_tracker_s_travel_and_eye only
@@ -77,6 +80,19 @@ NAMESPACE AxDev.Logistics.Tests
             Equal(actual := line.Length_um, expected := LINT#0);                    // vertical: refused
         END_METHOD
 
+        METHOD PRIVATE Scan
+            VAR_IN_OUT
+                belt : Belt;
+            END_VAR
+            VAR_INPUT
+                permit : BOOL;
+                reset : BOOL;
+                now : LINT;
+            END_VAR
+            BeltSense(belt := belt, now_ns := now);
+            BeltAct(belt := belt, permit := permit, reset := reset);
+        END_METHOD
+
         // Belt control: it runs while permitted; its jam eye blocked 3 s while
         // running faults it until the eye clears and RESET; a standing load is
         // no jam. A chute is full after its eye is blocked 2 s.
@@ -86,24 +102,24 @@ NAMESPACE AxDev.Logistics.Tests
                 i : INT;
             END_VAR
             motor.DesignSpeed_mps := REAL#1.2;
-            BeltControl(belt := motor, permit := TRUE, now_ns := LINT#0);
+            THIS.Scan(belt := motor, permit := TRUE, reset := FALSE, now := LINT#0);
             Equal(actual := motor.Run, expected := TRUE);
             Equal(actual := motor.Speed_mps, expected := REAL#1.2);
             motor.JamEye := TRUE;
             FOR i := INT#1 TO INT#310 DO                                            // 3.1 s blocked while running
-                BeltControl(belt := motor, permit := TRUE, now_ns := TO_LINT(i) * LINT#10000000);
+                THIS.Scan(belt := motor, permit := TRUE, reset := FALSE, now := TO_LINT(i) * LINT#10000000);
             END_FOR;
             Equal(actual := motor.Jammed AND motor.Faulted, expected := TRUE);
             Equal(actual := motor.Run, expected := FALSE);
             motor.JamEye := FALSE;
-            BeltControl(belt := motor, permit := TRUE, now_ns := LINT#3200000000);
+            THIS.Scan(belt := motor, permit := TRUE, reset := FALSE, now := LINT#3200000000);
             Equal(actual := motor.Jammed, expected := FALSE);
             Equal(actual := motor.Run, expected := FALSE);                         // faulted until reset
-            BeltControl(belt := motor, permit := TRUE, reset := TRUE, now_ns := LINT#3210000000);
+            THIS.Scan(belt := motor, permit := TRUE, reset := TRUE, now := LINT#3210000000);
             Equal(actual := motor.Run, expected := TRUE);
             motor.JamEye := TRUE;                                                   // blocked while stopped: no jam
             FOR i := INT#1 TO INT#400 DO
-                BeltControl(belt := motor, permit := FALSE, now_ns := LINT#3210000000 + TO_LINT(i) * LINT#10000000);
+                THIS.Scan(belt := motor, permit := FALSE, reset := FALSE, now := LINT#3210000000 + TO_LINT(i) * LINT#10000000);
             END_FOR;
             Equal(actual := motor.Jammed, expected := FALSE);
             bin.FullEye := TRUE;
@@ -114,9 +130,97 @@ NAMESPACE AxDev.Logistics.Tests
             Equal(actual := bin.Full, expected := TRUE);
         END_METHOD
 
-        // The tracker: the travel from the drive's position feedback (the first
-        // valid scan is the reference), else the command; an eye's edge between
-        // two scans.
+        // The gap policy: loads come to the feeder's end 0.2 m apart; the feeder
+        // holds each until the receiver has moved a pitch (0.6 m) since the last,
+        // so they leave a pitch apart on the receiver's travel.
+        {Test}
+        METHOD PUBLIC a_feeder_makes_the_pitch
+            VAR_TEMP
+                i : INT;
+                now : LINT;
+                firstRef : LINT;
+            END_VAR
+            feeder.Pitch_um := LINT#600000;
+            receiver.TravelStepValid := TRUE;
+            receiver.TravelStep_um := LREAL#10000.0;                                // 10 mm a scan: 1 m/s
+            // the first load: it goes at once
+            feeder.ExitEye := TRUE;
+            BeltSense(belt := feeder, now_ns := LINT#0);
+            BeltSense(belt := receiver, now_ns := LINT#0);
+            GapPolicy(feeder := feeder, receiverTravel_um := receiver.Travel_um);
+            BeltAct(belt := feeder, permit := TRUE);
+            Equal(actual := feeder.Run, expected := TRUE);
+            Equal(actual := feeder.Passed, expected := UDINT#1);
+            firstRef := feeder.Ref_um;
+            // the next load's head 20 scans (0.2 m of the receiver) later: held
+            FOR i := INT#1 TO INT#20 DO
+                now := TO_LINT(i) * LINT#10000000;
+                feeder.ExitEye := i < INT#10 OR i >= INT#20;                       // the first clears, the next arrives
+                BeltSense(belt := feeder, now_ns := now);
+                BeltSense(belt := receiver, now_ns := now);
+                GapPolicy(feeder := feeder, receiverTravel_um := receiver.Travel_um);
+                BeltAct(belt := feeder, permit := TRUE);
+            END_FOR;
+            Equal(actual := feeder.Hold, expected := TRUE);
+            Equal(actual := feeder.Run, expected := FALSE);
+            // it goes when the receiver has moved 0.6 m since the first
+            FOR i := INT#21 TO INT#100 DO
+                now := TO_LINT(i) * LINT#10000000;
+                BeltSense(belt := feeder, now_ns := now);
+                BeltSense(belt := receiver, now_ns := now);
+                GapPolicy(feeder := feeder, receiverTravel_um := receiver.Travel_um);
+                BeltAct(belt := feeder, permit := TRUE);
+                IF NOT feeder.Hold THEN
+                    EXIT;
+                END_IF;
+            END_FOR;
+            Equal(actual := feeder.Run, expected := TRUE);
+            Equal(actual := feeder.Passed, expected := UDINT#2);
+            Equal(actual := feeder.Ref_um - firstRef, expected := LINT#600000);    // a pitch apart
+        END_METHOD
+
+        // The index policy: a belt fills itself - each load at its entry moves it
+        // a pitch, then it stops; full (its exit eye) it holds; released it runs.
+        {Test}
+        METHOD PUBLIC a_belt_fills_itself_at_pitch
+            VAR_TEMP
+                i : INT;
+                now : LINT;
+            END_VAR
+            filler.Pitch_um := LINT#500000;
+            filler.DesignSpeed_mps := REAL#1.0;                                     // no feedback: the command's travel
+            BeltSense(belt := filler, now_ns := LINT#0);
+            IndexPolicy(belt := filler, release := FALSE);
+            BeltAct(belt := filler, permit := TRUE);
+            Equal(actual := filler.Run, expected := FALSE);                         // empty: it waits for a load
+            filler.EntryEye := TRUE;                                                // a load at its entry
+            FOR i := INT#1 TO INT#80 DO
+                now := TO_LINT(i) * LINT#10000000;
+                IF i = INT#10 THEN
+                    filler.EntryEye := FALSE;                                       // it is on
+                END_IF;
+                BeltSense(belt := filler, now_ns := now);
+                IndexPolicy(belt := filler, release := FALSE);
+                BeltAct(belt := filler, permit := TRUE);
+            END_FOR;
+            Equal(actual := filler.Run, expected := FALSE);                         // moved its pitch: stopped
+            Equal(actual := filler.Travel_um >= LINT#500000 AND filler.Travel_um < LINT#520000, expected := TRUE);
+            Equal(actual := filler.Passed, expected := UDINT#1);
+            filler.ExitEye := TRUE;                                                 // full
+            filler.EntryEye := TRUE;                                                // another arrives: still held
+            BeltSense(belt := filler, now_ns := LINT#810000000);
+            IndexPolicy(belt := filler, release := FALSE);
+            BeltAct(belt := filler, permit := TRUE);
+            Equal(actual := filler.Run, expected := FALSE);
+            BeltSense(belt := filler, now_ns := LINT#820000000);
+            IndexPolicy(belt := filler, release := TRUE);                          // released: it runs out
+            BeltAct(belt := filler, permit := TRUE);
+            Equal(actual := filler.Run, expected := TRUE);
+        END_METHOD
+
+        // The tracker takes its belt's travel from the belt's control (from the
+        // drive's position feedback: the first valid scan is the reference); an
+        // eye's edge between two scans.
         {Test}
         METHOD PUBLIC the_tracker_s_travel_and_eye
             VAR_TEMP
@@ -126,20 +230,19 @@ NAMESPACE AxDev.Logistics.Tests
             tracked.Path := LinePath(startPoint := Point3Of(LREAL#0.0, LREAL#0.0, LREAL#0.0),
                                      endPoint := Point3Of(LREAL#4.0, LREAL#0.0, LREAL#0.0));
             gate.S_um := LINT#1000000;
-            tracked.TravelStepValid := TRUE;
-            tracked.TravelStep_um := LREAL#10000.0;                     // 10 mm a scan
+            source.TravelStepValid := TRUE;
+            source.TravelStep_um := LREAL#10000.0;                      // 10 mm a scan
             FOR i := INT#0 TO INT#10 DO
                 now := TO_LINT(i) * LINT#10000000;
                 gate.Signal := i >= INT#5;
-                TrackTravel(belt := tracked, command_mps := REAL#0.0, now_ns := now);
+                BeltSense(belt := source, now_ns := now);               // the belt's control measures it
+                TrackTravel(belt := tracked, travel_um := source.Travel_um);
                 EyeUpdate(eye := gate, belt := tracked, now_ns := now);
             END_FOR;
             Equal(actual := tracked.Travel_um, expected := LINT#100000);           // 10 steps (the first: the reference)
             Equal(actual := gate.State, expected := TRUE);
             Equal(actual := gate.RiseTravel_um, expected := LINT#45000);           // between scan 4 (40 mm) and 5 (50 mm)
-            tracked.TravelStepValid := FALSE;                                       // no feedback: the command
-            TrackTravel(belt := tracked, command_mps := REAL#1.0, now_ns := LINT#110000000);
-            Equal(actual := tracked.Travel_um, expected := LINT#110000);           // 1 m/s for 10 ms
+            Equal(actual := tracked.ScanTravel_um, expected := LINT#10000);
         END_METHOD
 
         // Loads ride on their belt's travel; found by Id, nearest, leading;

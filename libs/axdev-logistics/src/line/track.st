@@ -9,8 +9,7 @@ USING AxDev.Logistics;      // PathSegment
 //
 //   track_belt_2_a : TrackedBelt;  track_belt_2_gate : Eye;
 //
-//   track_belt_2_a.TravelStep_um := ...;                          // its drive's position feedback
-//   TrackTravel(belt := track_belt_2_a, command_mps := belt_2_a.Speed_mps, now_ns := now);
+//   TrackTravel(belt := track_belt_2_a, travel_um := belt_2_a.Travel_um);  // the belt's own travel
 //   EyeUpdate(eye := track_belt_2_gate, belt := track_belt_2_a, now_ns := now);
 //   ... loads created and measured at the eyes, HandOver (loads.st) ...
 NAMESPACE AxDev.Logistics.Line
@@ -73,16 +72,9 @@ NAMESPACE AxDev.Logistics.Line
             Path : PathSegment;             // LinePath / ArcPath
             Width_m : REAL := REAL#0.5;
             Sink : BOOL;                    // a chute: a load handed onto it ends there (counted)
-            // inputs: its drive's position feedback, before TrackTravel
-            TravelStep_um : LREAL;          // its travel since the last scan
-            TravelStepValid : BOOL;         // FALSE: the travel is the command's (the first valid scan is the reference)
             // state
-            Travel_um : LINT;               // the surface's distance moved (exact, never reset)
+            Travel_um : LINT;               // the belt's travel (its control measures it: Belt.Travel_um)
             ScanTravel_um : LINT;           // ... of it this scan
-            Speed_mps : REAL;
-            Remainder_um : LREAL;
-            StepArmed : BOOL;
-            Last_ns : LINT;
             Updated : BOOL;
             // its loads: anonymous slots (any order); LOADS_PER_BELT = 16
             Loads : ARRAY[0..15] OF Load;
@@ -93,47 +85,21 @@ NAMESPACE AxDev.Logistics.Line
         END_STRUCT;
     END_TYPE
 
-    /// Every scan, first: the belt's travel - its drive's position feedback
-    /// when valid (no clock in it), else its speed command over the scan's
-    /// time.
+    /// Every scan, first: the tracked belt takes its travel from the belt's
+    /// control (one measurement: Belt.Travel_um, from its drive's feedback).
     FUNCTION TrackTravel
         VAR_IN_OUT
             belt : TrackedBelt;
         END_VAR
         VAR_INPUT
-            command_mps : REAL;                         // its control's speed command (Belt.Speed_mps)
-            now_ns : LINT;
+            travel_um : LINT;                           // the belt's Travel_um
         END_VAR
-        VAR_TEMP
-            dt_ns : LINT;
-            moved_um, step_um : LREAL;
-            whole_um : LINT;
-        END_VAR
-        dt_ns := LINT#0;
+        belt.ScanTravel_um := LINT#0;
         IF belt.Updated THEN
-            dt_ns := now_ns - belt.Last_ns;
+            belt.ScanTravel_um := travel_um - belt.Travel_um;
         END_IF;
-        belt.Last_ns := now_ns;
+        belt.Travel_um := travel_um;
         belt.Updated := TRUE;
-        IF belt.TravelStepValid THEN
-            moved_um := LREAL#0.0;
-            IF belt.StepArmed THEN
-                moved_um := belt.TravelStep_um;
-            END_IF;
-            belt.StepArmed := TRUE;
-            IF dt_ns > LINT#0 THEN
-                belt.Speed_mps := TO_REAL(moved_um * LREAL#1.0E3 / TO_LREAL(dt_ns));
-            END_IF;
-        ELSE
-            belt.StepArmed := FALSE;                    // lost: the next valid scan is a new reference
-            belt.Speed_mps := command_mps;
-            moved_um := TO_LREAL(command_mps) * TO_LREAL(dt_ns) * LREAL#1.0E-3;
-        END_IF;
-        step_um := moved_um + belt.Remainder_um;
-        whole_um := TO_LINT(step_um);
-        belt.Remainder_um := step_um - TO_LREAL(whole_um);
-        belt.Travel_um := belt.Travel_um + whole_um;
-        belt.ScanTravel_um := whole_um;
     END_FUNCTION
 
     /// Every scan, after its belt's TrackTravel: the eye's edges on the

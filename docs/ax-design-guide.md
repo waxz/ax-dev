@@ -124,7 +124,9 @@ hidden state, no globals inside. A pure calculation takes values only
 (`TravelFromCounts`, `PathPoseAt`). A scan step is a loop calling one.
 
 ```st
-BeltControl(belt := belt_2_a, permit := run, now_ns := now);
+BeltSense(belt := belt_2_a, now_ns := now);
+GapPolicy(feeder := belt_2_a, receiverTravel_um := belt_2_b.Travel_um);
+BeltAct(belt := belt_2_a, permit := run);
 HandOver(fromBelt := track_belt_2_a, toBelt := track_belt_2_b);
 ```
 
