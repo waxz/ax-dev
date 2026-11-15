@@ -631,6 +631,41 @@ the layout match, tracking along under 20 mm, the gates, the panel).
      `a_max` the sync drives' (`merge_demo.json`: 2.0 m/s^2; belt_control's
      own run 3.0), its reference scan 10 ms. I and D are tuned from there in
      the physics, not before;
+   - **verified first in the simulator's mock PLC (2026-11-15)**:
+     `python_sim/plc_merge.py` (`plc_mock.py --program merge-train`, the
+     default for `merge_demo.json`) runs the train, a client per
+     induction and the sync tracker against the physics, seeing only the
+     I/O image; `test_plc_merge.py` and a run over TCP: 93 loads in 180 s,
+     every induction served (26 / 24 / 22 / 21), **no miss**, each landed
+     load within 0.1 m of its car's centre (mean -1 mm; the straight one
+     within 11 mm), the loads on the infeed at least 0.53 m apart. **What
+     it changed in the design, for the AX code:**
+     1. the train reaches back **before the line's start** (`Before_um`):
+        the straight induction's port is the start, and its load needs a
+        car about 2 m before it - without it the straight induction was
+        never served;
+     2. before its trigger a load **waits at rest** for its car (belt_control
+        keeps a moving parcel at its speed - right for its demo, wrong here:
+        a load still moving when granted ran ahead of its car and missed);
+        the car's lead is planned from rest at the gate;
+     3. a load's position integrates the speed of **the belt under its
+        centre** - the metering belt until half of it is past the gate:
+        the metering belt ramps down over about 0.2 m after the gate sees
+        the load, which the section's speed alone missed;
+     4. a load's **length is measured at the induct eye**, before the gate
+        (first in, first out to the gate): measured at the gate, it changed
+        the centre's estimate in the middle of the ramp (up to 0.15 m) and
+        the correction saturated the drive - the loads missed;
+     5. after a miss the section **comes to rest** before the client asks
+        again (asking while moving gave a miss every scan);
+     6. a side port has a **landing offset**, commissioned: the loads settle
+        0.09 - 0.17 m downstream of where the chain's axis meets the line's
+        edge (the 30-degree transfer); 0.125 m in the demo, measured with
+        the track boxes and the simulator's tracking check;
+     7. the ramp is planned at 0.8 of the section's drive acceleration
+        (headroom for the PID).
+     `SlotTrain` gets `Before_um` and the client these rules when they are
+     written in ST;
    - **seen in the simulator** (its track boxes, `python_sim` README): per
      induction two rows of the exchange table - a **Track slot** (the slot
      it asked for or was granted, on the infeed) and a **Sync load** (the
