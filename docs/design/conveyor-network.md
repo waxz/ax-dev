@@ -63,7 +63,7 @@ the carriers stand **stations** that the PLC sends requests to.
 | **Load tracker** | follows loads where the program needs them (routing, merging): each belt's path, each eye's place, the loads riding on the belts, on the travel the belts' control measures | named variables of `TrackedBelt` and `Eye` (named as the layout's belts and sensors), functions `TrackTravel` (the belt's `Travel_um`), `EyeUpdate`; only the tracker knows geometry |
 | **Station** | serves a load: sends a **request** to a device and acts on its **response**, which may come scans later | a **class** (`MeasureStation`, `JobStation`): it guards a protocol with a device; its link behind `IDeviceLink` |
 | **Decision** | a choice about one load (which outlet, when to release) is **the application's policy code**: it finds the load, sets its route and drives the actuator; the library only carries the load along the route (4.4, review 26) | the application's functions over the line's data (`LeadingLoad`, `SetRoute`) |
-| **Schedule** | the order and place of loads merging: an **induction asks** a slot server (in this PLC, or another over PROFINET cyclic data) for a slot, the server answers, the induction **tracks** the slot until its load is on it; two arrays, one entry per induction, matched by id (4.8) | the exchange's two arrays are data; the induction controller a **class** (it guards the exchange's rules); the server's schedule the application's function |
+| **Schedule** | the order and place of loads merging: an **induction asks** a slot server (in this PLC, or another over PROFINET cyclic data) for a slot, the server answers, the induction **tracks** the slot until its load is on it; two arrays, one entry per induction, matched by id (4.8) | the exchange's two arrays are data; the induction controller a **class** (it guards the exchange's rules); the server's schedule the application's function Within one PLC a merge is a local `Merge` (review 34: a lock, a pitch, a fair turn); the slot server is for a remote one, or one that matches speeds (3a) |
 | **Load** | a tracked product: its position along its belt, its measured properties, its destination | data `Load`, **inside its tracked belt**; functions `CreateLoad`, `PlaceLoad`, `NearestLoad`, `LeadingLoad`, `PoseOfLoad`; its identity its `Id` |
 | **Induction** | where loads enter: an eye creates them; a gate measures and re-places them | data `Induct`, `Banner`; functions `InductUpdate`, `GateUpdate` |
 | **Flow** (was: network) | how loads go from belt to belt, as the tracker follows them | **no object**: the tracker's `HandOver(fromBelt := ..., toBelt := ...)` calls, by name, in flow order (a side or junction hand-over says where); the validator reads them. Belt control knows no flow |
@@ -2030,9 +2030,14 @@ in between.
 | the scan's timing | `ScanMetrics` (data) | `MetricsBegin`, `MetricsMark`, `MetricsFinish` | no (built as a class: moves when touched) |
 
 **How it gets there.** Slice by slice, each a step of the plan with every
-existing test passing: the carriers, their eyes, paths, loads and
-hand-overs first (step 2p: they belong together once there is no network),
-then the gates and inductions, the zone and panel. Meanwhile a built class becomes a thin
+existing test passing. **Built so far** (plan step 2p.1, 2026-11-15, the
+library `src/line`, AxUnit 178): belt control - `Belt` with `BeltSense`,
+`GapPolicy` / `IndexPolicy`, `BeltAct`; `ChuteBin`; `Merge` with
+`MergePolicy` over its feeders' array - and the load tracker -
+`PathSegment` functions, `TrackedBelt`, `Eye`, the loads riding in their
+tracked belt, `HandOver`. **Next** (2p.2): the merge demo on it, in its two
+parts; then the gates and inductions, the zone and panel as data and
+functions. Meanwhile a built class becomes a thin
 wrapper over the new functions, so its users keep working; the wrappers go
 when nothing uses them (plan step 7). New work - the slot server, routing -
 is written in the style from the start. The first slice is measured against

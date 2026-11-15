@@ -32,8 +32,8 @@ demos in `libs/axdev-logistics/test/` (the sorting demo) and `tests/plant-demo`
 | 2 | A simple `ContinuousCarrier`, loads, zone and panel; the sorting demo | **done, first version** (2026-11-12; simplified by review 26, 2026-11-13) |
 | 2b | The complete workflow: designer, simulator, TCP exchange, the panel runs every belt | **done** (2026-11-13): offline, the TCP link over real sockets, and run on PLCSIM against the simulator (the user's build) |
 | 2b.1 | Operations hardening: what the PLCSIM run showed (holds, faults, freezes, monitoring) | **done offline** (2026-11-13/14); its PLC side not yet built and loaded (the licence: see Open issues) |
-| 2p | **Data and functions, first slice** (design 15, reviews 30-31): named carriers, eyes, loads riding in their carrier and `HandOver` calls instead of a network, measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: `src/line`, belt control apart from load tracking, a control policy per belt and a merge policy, reviews 32-34; AxUnit 178), **2p.2 next** (the merge demo on it) |
-| 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); **2c.2d next** (a first slot server: grant when the merge point is free), then 2c.2c (routing) |
+| 2p | **Data and functions** (design 15, reviews 30-34): belt control (every belt by name, a policy per belt, merges) apart from the load tracker (paths, eyes, loads, hand-overs), measured against the code before | **in progress** (branch `pilot-data-functions`): 2p.1 done (2026-11-15: the library - belt control with a policy per belt and a merge policy, apart from the load tracker; reviews 30-34; AxUnit 178); **2p.2 next**: the merge demo on it (its side merges as `Merge`s: what 2c.2d was for) |
+| 2c | Track and route the merge demo's loads, checked against the simulator's physics | **next**: 2c.0 done (2026-11-14: the travel from the drives' position feedback; the conversions per drive mode, checked against the simulator's drives); 2c.1a done offline (2026-11-14: the merge demo's belts report their counts, every carrier's travel from them); 2c.1b done offline (2026-11-14: loads created, measured, carried, shown to and checked by the simulator: along under 15 mm; the simulator's hand-off "scaled", a designer fix); 2c.2a (the gates checked) and 2c.2b (the side inductions ask a slot server; none yet: they hold) done offline (2026-11-14); 2c.2d (a first slot server) **taken into 2p.2** (the side merges as `Merge`s); then 2c.2c (routing), on the new library |
 | 3a | Merges by schedule: the inductions merge without a collision | 3a.1 done; 3a.2-3a.5 after 2c |
 | 3b | Stopper | not started |
 | 4 | Identification stations | not started |
@@ -444,7 +444,7 @@ warnings that are bugs failing the checks, the generated belt and slot tags
 as arrays, the older classes marked LEGACY (the library README's "which to
 use"). AxUnit 166.
 
-**2c.2d A first slot server (next).** Since 2c.2b every side induction
+**2c.2d A first slot server (taken into step 2p.2, 2026-11-15: each side merge a local `Merge`, design review 34; the server below stays the plan for a remote one, 3a).** Since 2c.2b every side induction
 stops after its first load: on PLCSIM half the line stands, and routing
 (2c.2c) needs every induction's loads. So before routing, the simplest
 server that keeps the merges safe - the first part of 3a.3:
@@ -515,88 +515,106 @@ the all-four run is reported. With routing, chute 1 takes its share: the
 line holds far less often (today every load goes to chute 2, which fills
 every ~25 s and holds the line 10 s).
 
-## Step 2p: data and functions, the first slice (next, branch `pilot-data-functions`)
+## Step 2p: data and functions (next: 2p.2, branch `pilot-data-functions`)
 
-Design 15, review 30, Q31 (decided: the direction); the rules in
-`docs/ax-design-guide.md` section P. Before 2c.2d, so the slot server and
-routing are written in the style from the start.
+Design 15 and reviews 30-34; the rules in `docs/ax-design-guide.md`
+section P. Two parts with nothing shared but a belt's travel: **belt
+control** (every belt; no geometry, no loads) and **the load tracker**
+(only where loads are followed; it alone knows paths, sensor places and
+loads).
 
-**What** (review 31: by name, no network object):
-- **2p.1 the library slice** (`AxDev.Logistics.Line`, `src/line`):
-  `PathSegment` with `LinePath`, `ArcPath`, `PathPoseAt`, `PathLocate`;
-  `Eye` with `EyeUpdate`; `Carrier` (path, width, speed, its drive's
-  feedback and command, travel, jam, full, its loads) with `SenseCarrier`,
-  `ActCarrier`, `CarrierJam`; `Load` riding in its carrier with
-  `CreateLoad`, `PlaceLoad`, `SetLoadLength`, `SetLoadWidth`, `NearestLoad`,
-  `LeadingLoad`, `PoseOfLoad`; `HandOver(fromCarrier, toCarrier)` (end to end, at a side,
-  out of a junction's side by route). AxUnit tests; the first generation
-  (`src/network`) untouched. **Done (2026-11-15):** 834 lines in
-  `libs/axdev-logistics/src/line` (path, carrier and eye, loads and
-  `HandOver`); `LineTest`, 7 tests (the paths in lockstep with
-  `ConveyorPath`; travel, an eye's edge, a jam; loads found and placed; end
-  to end, into a chute, a junction by route, no room, a side merge). AxUnit
-  173. Two AX facts met: `TO` is reserved; an array bound in a library type
-  is a literal (no namespace constant), so the per-belt slot count is
-  written once, in `TrackedBelt.Loads`, and every loop takes its bounds from
-  the array (`NextLoadSlot`). **Then review 32** (the user): belt control
-  apart from load tracking - `belt.st` (`Belt`, `BeltControl`; `ChuteBin`,
-  `ChuteControl`: start / stop, jam, drive fault, full; no geometry) and
-  `track.st` (`TrackedBelt`, `Eye`, `Load`; `TrackTravel`, `EyeUpdate`;
-  `HandOver(fromBelt, toBelt)` in `loads.st`); 879 lines; `LineTest` 8
-  tests (control and tracker apart); AxUnit 174. (`Chute` is the legacy
-  class's name: the new type is `ChuteBin`.) **Then review 33** (the
-  user): a belt's control has a policy - `GapPolicy` (a feeder holds a load
-  at its end until the next belt has moved a pitch since the last: a pitch
-  between loads at the edge of two belts), `IndexPolicy` (a belt fills
-  itself a pitch per load at its entry, holds full, runs out when released)
-  or none; per belt `BeltSense`, the policy, `BeltAct`; the belt's control
-  measures its travel and the tracker reads it (`TrackTravel(belt,
-  travel_um)`). `LineTest` 10 tests (the gap: the second load leaves exactly
-  a pitch after the first; the index: a pitch per load, held full, released
-  runs out). AxUnit 176. **Then review 34** (the user): a merge policy for
-  several feeders onto one belt - a lock (one turn at a time, until the load
-  has left its feeder), a pitch on the receiver between turns, a fair chance
-  (stride scheduling on each feeder's `Share`; a tie round the inputs; an
-  idle feeder starts from the merge's pass), no turn while the receiver is
-  `blocked` at the merge point; `merge.st` (`Merge`, `MergeFeeder`,
-  `MergeDecide`; the feeders **one array**, `MergePolicy(merge, feeders,
-  ...)` running over it - two, three or more feeders, the user). `MergeTest`, 30 s saturated with three feeders: never two
-  loads going at once, every turn a pitch after the last, the turns even
-  (within one); a feeder of Share 2.0 gets twice the turns (within two), the
-  other is not starved; none while blocked. (Longest weighted wait was tried
-  first: with the pitch the bottleneck its turns came out 1 : 1 whatever the
-  shares - stride scheduling gives the proportion.) AxUnit 178.
-- **2p.2 the merge demo on it**: `MergeLine` in two parts - **control**
-  (every belt a named `Belt` with its policy - the side inductions'
-  metering belts `GapPolicy` onto their sync sections, each side merge onto
-  the infeed a `Merge` (its feeders' array: the side's cut belt; `blocked`
-  while a load on the infeed is within a pitch of the merge point: the
-  tracker's `NearestLoad`),
-  the others plain - its permit written by name; the chutes' `ChuteBin`;
-  the zone and the panel) and **the tracker** (the named
-  `TrackedBelt`s and `Eye`s with the layout's names, the hand-overs written
-  out in flow order, the inductions and gates as functions over named
-  data); the drives' tags by name (the tag arrays only for the 16 display
-  slots); `plant_topology.py` reads the named `TrackedBelt`s and the
-  `HandOver` calls; `tools/test_plant_demo.py` unchanged in what it checks.
-- **2p.3 measure and tune** (below), then the guide (section P) and the
-  design (15) from what it showed.
+### 2p.1 The library: done (2026-11-15)
 
-**Measured, against branch `conveyor-network` (the code before the pilot):**
+`libs/axdev-logistics/src/line`, namespace `AxDev.Logistics.Line`, beside
+the first generation (`src/network`, untouched until step 7):
+
+| File | Data | Functions |
+|---|---|---|
+| `belt.st` - control | `Belt` (design speed, jam time, pitch; entry, exit and jam eyes, drive feedback and fault; run and speed command; its travel; jammed, faulted; its policy's hold; as a merge feeder its `Share`, `Pass`, wait), `ChuteBin` | `BeltSense` (travel from the drive's feedback, else the command; eye edges; jam), a policy - `GapPolicy` (a pitch between the loads it hands on), `IndexPolicy` (fill itself a pitch per load; held full, released runs out) - or none, `BeltAct` (run / stop); `ChuteControl` |
+| `merge.st` - control | `Merge` (pitch; the turn's owner, the last turn, the pass); its feeders **one `ARRAY OF Belt`** | `MergePolicy(merge, feeders, receiverTravel_um, blocked)`: one turn at a time (until the load has left its feeder), a pitch on the receiver between turns, turns in proportion to each feeder's `Share` (stride scheduling; no starvation, no burst), none while `blocked` |
+| `path.st` - tracker | `PathSegment` (one line or one arc) | `LinePath`, `ArcPath`, `PathPoseAt`, `PathLocate` (in lockstep with `ConveyorPath`) |
+| `track.st` - tracker | `TrackedBelt` (path, width, sink; its travel - the control's; its loads), `Eye` (its place, its edges), `Load` | `TrackTravel(belt, travel_um)`, `EyeUpdate` |
+| `loads.st` - tracker | the loads ride in their tracked belt (16 slots, the count written once) | `CreateLoad`, `PlaceLoad`, `SetLoadLength`, `SetLoadWidth`, `SetLoadRoute`, `NearestLoad`, `LeadingLoad`, `PoseOfLoad`; `HandOver(fromBelt, toBelt)` - end to end, onto a side (where it is in the plant), out of a junction's side by route, into a sink; no room: it stays, counted |
+
+Tests: `LineTest` (10) and `MergeTest` (2): the paths in lockstep; travel,
+an eye's edge; a jam faults until reset, a standing load is none; a chute
+full; the gap (the second load leaves exactly a pitch after the first); the
+index (a pitch per load, held full, runs out); loads found, placed, their
+pose; every kind of hand-over; the merge 30 s saturated with three feeders
+(never two loads going at once, every turn a pitch after the last, even
+turns), Share 2.0 twice the turns, none while blocked. AxUnit 178.
+
+How it got there, in a day of reviews with the user: data and functions
+(30); by name, no network object (31); control apart from tracking (32); a
+control policy per belt (33); a merge with a lock, pitch and fair chance,
+its feeders one array (34). AX facts met: `TO` is reserved (`fromBelt` /
+`toBelt`); an array bound in a library type is a literal (the slot count
+written once, loops bounded by the array); `Chute` is a legacy class
+(`ChuteBin`); `LOWER_BOUND` only on `ARRAY[*]` parameters; st_sim does not
+take a field of a function's result (`LinePath(...).Length_um`). Stride
+scheduling replaced a longest-weighted-wait rule that the test showed gives
+1 : 1 turns whatever the shares when the pitch is the bottleneck.
+
+### 2p.2 The merge demo on it (next)
+
+`tests/plant-demo`: `MergeLine` rewritten in its two parts; what
+`tools/test_plant_demo.py` checks stays (the TCP link, the loop check,
+the layout match, tracking along under 20 mm, the gates, the panel).
+
+**Control** - every belt by name:
+1. 25 `Belt`s and 2 `ChuteBin`s, named as the layout; the jam eyes
+   (`infeed_jam`, `chute_1_eye`, `chute_2_eye`) on their belts; the drive's
+   feedback (counts x `BELT_UM_PER_COUNT`) and command to / from the tags
+   by name; the belt in Hz (`belt_2`) its own two lines.
+2. The side inductions' metering belts (`belt_2_a`, `belt_4_a`,
+   `belt_3_a`): `GapPolicy` onto their sync sections, the banner gate their
+   exit eye (`AnyBeamBlocked`).
+3. Each side merge a `Merge` with one feeder - the metering belt, its gate
+   the exit eye: the layout has **no eye at a side merge point**, so a load
+   let go at the gate still travels 1.70 m (sync section and cut belt, at
+   1.1547 m/s: 1.47 s) to the infeed. `blocked` is therefore the tracker's
+   prediction: a tracked load on the infeed within a pitch of where it will
+   be when ours arrives - `NearestLoad(track_infeed, mergeS - lead)` with
+   lead 1.47 m (the infeed's travel meanwhile), |distance| < pitch. This is
+   what 2c.2d (a first slot server) was for: the side inductions run again,
+   safely; the slot exchange of 2c.2b stays for a remote server (3a).
+4. The zone (start, stop, reset, safety, link) and the panel as data and
+   functions (`Zone`, `Panel`), each belt's permit written by name; holds
+   (a chute full, the plant stalled) as now.
+
+**Tracker** - only what the loads need:
+5. 27 `TrackedBelt`s (the paths as now, `LinePath` / `ArcPath`; the chutes
+   sinks) and the eyes the loads need (`belt_N_induct`, `belt_N_gate`),
+   named as the layout; `TrackTravel` from each belt's control.
+6. The inductions and gates as functions over named data (`Induct`, the
+   banner's `BannerGauge` / gate, the straight induction's IR gate); the
+   hand-overs written out in flow order (26 `HandOver` calls; the side
+   merges `side := TRUE`; the wheels: route 1 at 0.5 m onto `belt_7`).
+7. `ShowLoads`: the tracked loads into the 16 display slots (a loop over
+   the named tracked belts' loads).
+
+**Tools:**
+8. `plant_topology.py` reads the named `TrackedBelt`s (their paths) and
+   the `HandOver` calls (the links) - by parsing `MergeLine`'s source or
+   recording the calls in st_sim; `LayoutMatchTest` keeps its count (25
+   belts compared) and its eye check.
+9. The monitor list and `plant_tags.json` users follow the new names.
+
+### 2p.3 Measure and tune
+
+Against branch `conveyor-network` (the code before):
 
 | Measure | How |
 |---|---|
-| lines | `MergeLine` (hand-written), and the library slice (carrier, eye, network) |
+| lines | `MergeLine` (hand-written), and the library parts it uses (control, tracker vs carrier, eye, network, loads) |
 | concepts to add a belt | the types, functions and calls a programmer touches, listed |
-| time to add a belt | add one belt to the demo (geometry, link, drive, tag): steps and minutes |
-| nothing lost | AxUnit (166), `tools/test_plant_demo.py` (11, with `LayoutMatchTest`), the topology tests, `apax verify`'s checks |
+| time to add a belt | add one belt to the demo (geometry, hand-over, drive, tags): steps and minutes |
+| nothing lost | AxUnit (178), `tools/test_plant_demo.py` (11, with `LayoutMatchTest`), the topology tests, `apax verify`'s checks |
 
 **Then.** The measures tune the rules (design 15, guide section P) - not
-the direction. With every test passing, the branch is merged; the rest of
-the network moves slice by slice when its step touches it: the loads and
-gates with routing (2c.2c), the zone and panel with them, the slot server
-written in the style (2c.2d). Plan step 7 retires the wrappers and the
-legacy classes.
+the direction. The branch is merged; routing (2c.2c) is written on the
+tracker (`LeadingLoad` before the wheels, `SetLoadRoute`, the diverter's
+command); plan step 7 retires `src/network` and the legacy classes.
 
 ## Step 3a: merges by schedule (reviews 20-25; design 4.5, 4.7, 4.8)
 
@@ -691,16 +709,16 @@ runs with no collision, and the validator passes it.
    stop the PLC: the simulator stops the belts), monitored with
    `apax run monplc` and the 3D page's tag monitor; the tracked loads in
    its view "Tracked loads" (`sim_query.py tracking` for the summary).
-2. **Step 2p** (next): data and functions, the first slice - the carriers
-   and their drives - measured against the code before.
-3. **2c.2d**: a first slot server (grant when the merge point is free), so
-   the side inductions run with their requests - written as data and
-   functions.
-4. **2c.2c**, **2c.3**: routing by destination on the tracked loads,
+2. **2p.2** (next): the merge demo on the new library - control (every
+   belt by name, the metering belts gapping, each side merge a `Merge`
+   blocked by the tracker's prediction: the side inductions run again, what
+   2c.2d was for) and the tracker (named tracked belts and eyes, the
+   hand-overs in flow order); then **2p.3** measures it.
+3. **2c.2c**, **2c.3**: routing by destination on the tracked loads,
    checked against the physics with all four inductions.
-5. **3a.2-3a.5**: merges by schedule (the slot table, the policy, the speed
+4. **3a.2-3a.5**: merges by schedule (the slot table, the policy, the speed
    tracking on the first server).
-6. Then 3b, 4, 5 as below.
+5. Then 3b, 4, 5 as below.
 
 ## Later steps
 
