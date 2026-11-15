@@ -1,0 +1,100 @@
+# General information
+name: axdev-warehouse-line
+version: 0.1.0
+author: waxz
+type: app
+# Description for your application example or app
+description: >-
+  The warehouse logistics control application (see docs/architecture-plan.md).
+# Targets to be compiled with 'apax build'
+targets:
+  - "1500"
+  - llvm
+# Catalog:
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+# Dependencies
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+  "@ax/diagnostic-buffer": ^2.1.1
+
+registries:
+  '@simatic-ax': 'https://npm.pkg.github.com/'
+
+# Project variables
+variables:
+  APAX_BUILD_ARGS:
+    - --debug # Enable debug information for value debugging
+  BIN_FOLDER: "./bin/1500" # choose your target RT, here : any S7-1500 PLC
+  # IP address must match with the IP address of your target device
+  # The IP address in the .vscode/launch.json must be equal
+  IP_ADDRESS: "192.168.10.20"
+  PASSWORD: "Ps12345678"
+
+# Apax scripts
+scripts:
+
+  setup_hw_security:
+    - apax hwc setup-secure-communication --input './hc' --module-name 'PLC_1' --master-password $PASSWORD
+
+  import_certificate:
+    - apax hwc import-certificate --input './hc' --module-name 'PLC_1' --certificate './certificate/containerWithPublicAndPrivateKeys_x509.p12' --purpose TLS --passphrase ""
+    - apax hwc import-certificate --input './hc' --module-name 'PLC_1' --certificate './certificate/containerWithPublicAndPrivateKeys_x509.p12' --purpose OpcUaServer --passphrase ""
+    - apax hwc import-certificate --input './hc' --module-name 'PLC_1' --certificate './certificate/containerWithPublicAndPrivateKeys_x509.p12' --purpose WebServer --passphrase ""
+
+  setpassword:
+    - apax hwc manage-users set-password --input './hc' --module-name 'PLC_1' --username 'User1' --password $PASSWORD
+
+  build_hwcn:
+    - apax hwc compile --input './hc' --output './hwcnimage'
+
+  diag:
+    - apax diag-buff --target $IP_ADDRESS  --username 'User1' --password $PASSWORD  --certificate './certificate/reference_x509.crt'
+  # call 'apax load' to download the builded program to the target. An 'apax build' might be required upfront
+  load:
+    - apax sld load --input $BIN_FOLDER --target $IP_ADDRESS --restart --accept-security-disclaimer --log debug  --username 'User1' --password $PASSWORD  --certificate './certificate/reference_x509.crt'
+
+  # first time download, no password
+  load_hwcn_image_init:
+    - apax hwld load --input './hwcnimage/PLC_1' --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD
+
+  load_hwcn_image:
+    # first
+    # - apax hwld load --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD --reset-plc:KeepOnlyIP
+    - apax hwld load --input './hwcnimage/PLC_1' --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD --username 'User1' --password $PASSWORD
+  # call 'apax dlplc' to build and download the application to the target
+  dlplc:
+    - apax build
+    - apax load
+  play:
+    - apax build_hwcn # ← ADD THIS STEP before load_hwcn_image
+    - apax load_hwcn_image
+    # - apax import-certificate   # ← ADD THIS
+    - apax dlplc
+  init:
+    - apax run load_hwcn_image_init
+
+  monplc:
+    - apax mon --target $IP_ADDRESS -i './monitor/watchlist.mon' --certificate './certificate/reference_x509.crt' --username 'User1' --password $PASSWORD
+
+dependencies:
+  "@ax/hw-s7-1500": ^4.4.1
+  "@ax/hw-et200sp": ^4.4.1
+  "@ax/system-datetime": ^10.4.16
+  "@ax/system-fastmath": ^10.4.16
+  "@ax/simatic-1500-clocks": ^10.0.64
+  "@ax/system-conversion": ^10.4.16
+  "@ax/system": ^10.4.16
+  "@ax/simatic-communication": ^11.0.2
+  "@ax/system-serde": ^10.4.16
+  "@simatic-ax/io": ^11.0.0
+  # The workspace's own libraries (../../libs): resolved locally by version
+  axdev-types: ^0.1.0
+  axdev-math: ^0.1.0
+  axdev-algorithm: ^0.1.0
+  axdev-schedule: ^0.1.0
+  axdev-database: ^0.1.0
+  axdev-profile: ^0.1.0
+  axdev-communication: ^0.1.0
+  axdev-sim-exchange: ^0.1.0
+  axdev-logistics: ^0.1.0

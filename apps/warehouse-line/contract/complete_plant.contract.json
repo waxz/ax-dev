@@ -1,0 +1,5016 @@
+{
+  "source": "complete_plant.json",
+  "endianness": "LE",
+  "lengthEndianness": "LE",
+  "magic": 305419896,
+  "headerSize": 10,
+  "trailerSize": 4,
+  "frameTypes": {
+    "IO_MAPPING": 1,
+    "METRIC_LAYOUT_1": 2,
+    "METRIC_LAYOUT_2": 3,
+    "metri_1": 4,
+    "METRIC_LAYOUT_3": 5,
+    "LAYOUT_CHECK": 7,
+    "INPUT_IMAGE": 8,
+    "JSON": 9,
+    "RECORD_SCHEMA": 10,
+    "RECORD_VALUES": 11
+  },
+  "structs": {
+    "Accumulator_Command": [
+      {
+        "name": "release",
+        "type": "BOOL"
+      }
+    ],
+    "Accumulator_Feedback": [
+      {
+        "name": "full",
+        "type": "BOOL"
+      },
+      {
+        "name": "zones",
+        "type": "UINT"
+      }
+    ],
+    "BeltDrive_Command": [
+      {
+        "name": "speed",
+        "type": "REAL"
+      },
+      {
+        "name": "directionAngle",
+        "type": "REAL"
+      }
+    ],
+    "BeltFreq_Command": [
+      {
+        "name": "run",
+        "type": "BOOL"
+      },
+      {
+        "name": "reverse",
+        "type": "BOOL"
+      },
+      {
+        "name": "frequency",
+        "type": "REAL"
+      }
+    ],
+    "Chute_Command": [
+      {
+        "name": "empty",
+        "type": "BOOL"
+      }
+    ],
+    "Chute_Feedback": [
+      {
+        "name": "full",
+        "type": "BOOL"
+      },
+      {
+        "name": "count",
+        "type": "UINT"
+      }
+    ],
+    "Diverter_Command": [
+      {
+        "name": "divert",
+        "type": "BOOL"
+      },
+      {
+        "name": "commandSpeed",
+        "type": "REAL"
+      },
+      {
+        "name": "commandAngle",
+        "type": "REAL"
+      }
+    ],
+    "Diverter_Feedback": [
+      {
+        "name": "active",
+        "type": "BOOL"
+      },
+      {
+        "name": "present",
+        "type": "BOOL"
+      },
+      {
+        "name": "presentCode",
+        "type": "UDINT"
+      },
+      {
+        "name": "diverted",
+        "type": "UINT"
+      }
+    ],
+    "Elevator_Command": [
+      {
+        "name": "targetLevel",
+        "type": "BYTE"
+      }
+    ],
+    "Elevator_Feedback": [
+      {
+        "name": "moving",
+        "type": "BOOL"
+      },
+      {
+        "name": "atLevel",
+        "type": "BOOL"
+      },
+      {
+        "name": "occupied",
+        "type": "BOOL"
+      },
+      {
+        "name": "level",
+        "type": "BYTE"
+      }
+    ],
+    "GuardDoor_Command": [
+      {
+        "name": "lock",
+        "type": "BOOL"
+      }
+    ],
+    "GuardDoor_Feedback": [
+      {
+        "name": "closed",
+        "type": "BOOL"
+      },
+      {
+        "name": "locked",
+        "type": "BOOL"
+      }
+    ],
+    "Robot_Command": [
+      {
+        "name": "start",
+        "type": "BOOL"
+      },
+      {
+        "name": "enable",
+        "type": "BOOL"
+      },
+      {
+        "name": "hold",
+        "type": "BOOL"
+      },
+      {
+        "name": "faultReset",
+        "type": "BOOL"
+      },
+      {
+        "name": "gripperClose",
+        "type": "BOOL"
+      },
+      {
+        "name": "program_",
+        "type": "BYTE"
+      },
+      {
+        "name": "speedOverride",
+        "type": "BYTE"
+      },
+      {
+        "name": "targetX",
+        "type": "REAL"
+      },
+      {
+        "name": "targetY",
+        "type": "REAL"
+      },
+      {
+        "name": "targetZ",
+        "type": "REAL"
+      },
+      {
+        "name": "targetYaw",
+        "type": "REAL"
+      }
+    ],
+    "Robot_Feedback": [
+      {
+        "name": "busy",
+        "type": "BOOL"
+      },
+      {
+        "name": "holding",
+        "type": "BOOL"
+      },
+      {
+        "name": "partAtPick",
+        "type": "BOOL"
+      },
+      {
+        "name": "placeReady",
+        "type": "BOOL"
+      },
+      {
+        "name": "ready",
+        "type": "BOOL"
+      },
+      {
+        "name": "atHome",
+        "type": "BOOL"
+      },
+      {
+        "name": "inPosition",
+        "type": "BOOL"
+      },
+      {
+        "name": "fault",
+        "type": "BOOL"
+      },
+      {
+        "name": "cycles",
+        "type": "UINT"
+      },
+      {
+        "name": "faultCode",
+        "type": "BYTE"
+      },
+      {
+        "name": "j1",
+        "type": "REAL"
+      },
+      {
+        "name": "j2",
+        "type": "REAL"
+      },
+      {
+        "name": "j3",
+        "type": "REAL"
+      },
+      {
+        "name": "j4",
+        "type": "REAL"
+      },
+      {
+        "name": "j5",
+        "type": "REAL"
+      },
+      {
+        "name": "j6",
+        "type": "REAL"
+      },
+      {
+        "name": "tcpX",
+        "type": "REAL"
+      },
+      {
+        "name": "tcpY",
+        "type": "REAL"
+      },
+      {
+        "name": "tcpZ",
+        "type": "REAL"
+      }
+    ],
+    "SafetyRelay_Command": [
+      {
+        "name": "reset",
+        "type": "BOOL"
+      }
+    ],
+    "SafetyRelay_Feedback": [
+      {
+        "name": "ok",
+        "type": "BOOL"
+      },
+      {
+        "name": "tripped",
+        "type": "BOOL"
+      }
+    ],
+    "Scanner_Feedback": [
+      {
+        "name": "noRead",
+        "type": "BOOL"
+      },
+      {
+        "name": "present",
+        "type": "BOOL"
+      },
+      {
+        "name": "code",
+        "type": "UDINT"
+      },
+      {
+        "name": "destination",
+        "type": "BYTE"
+      },
+      {
+        "name": "readCount",
+        "type": "UINT"
+      },
+      {
+        "name": "weight",
+        "type": "REAL"
+      },
+      {
+        "name": "measuredLength",
+        "type": "REAL"
+      },
+      {
+        "name": "measuredWidth",
+        "type": "REAL"
+      },
+      {
+        "name": "measuredHeight",
+        "type": "REAL"
+      }
+    ],
+    "Stopper_Command": [
+      {
+        "name": "release",
+        "type": "BOOL"
+      }
+    ],
+    "Stopper_Feedback": [
+      {
+        "name": "isUp",
+        "type": "BOOL"
+      },
+      {
+        "name": "occupied",
+        "type": "BOOL"
+      }
+    ],
+    "Transfer_Command": [
+      {
+        "name": "transfer",
+        "type": "BOOL"
+      }
+    ],
+    "Transfer_Feedback": [
+      {
+        "name": "present",
+        "type": "BOOL"
+      },
+      {
+        "name": "centered",
+        "type": "BOOL"
+      },
+      {
+        "name": "up",
+        "type": "BOOL"
+      },
+      {
+        "name": "transferred",
+        "type": "UINT"
+      }
+    ],
+    "Turntable_Command": [
+      {
+        "name": "targetIndex",
+        "type": "BYTE"
+      }
+    ],
+    "Turntable_Feedback": [
+      {
+        "name": "turning",
+        "type": "BOOL"
+      },
+      {
+        "name": "inPosition",
+        "type": "BOOL"
+      },
+      {
+        "name": "occupied",
+        "type": "BOOL"
+      },
+      {
+        "name": "index",
+        "type": "BYTE"
+      }
+    ]
+  },
+  "frames": [
+    {
+      "name": "Sim_Input",
+      "frameType": 1,
+      "size": 165,
+      "fingerprint": 3683417255,
+      "members": [
+        {
+          "name": "estop",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "reset",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "op_panel_start",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "op_panel_stop",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "op_panel_reset",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "s_high",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "s_pick",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "s_tote",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "st_feed",
+          "type": "Stopper_Feedback",
+          "length": null
+        },
+        {
+          "name": "st_load",
+          "type": "Stopper_Feedback",
+          "length": null
+        },
+        {
+          "name": "robot_1",
+          "type": "Robot_Feedback",
+          "length": null
+        },
+        {
+          "name": "lift_1",
+          "type": "Elevator_Feedback",
+          "length": null
+        },
+        {
+          "name": "dws_1",
+          "type": "Scanner_Feedback",
+          "length": null
+        },
+        {
+          "name": "bcr_1",
+          "type": "Scanner_Feedback",
+          "length": null
+        },
+        {
+          "name": "rfid_1",
+          "type": "Scanner_Feedback",
+          "length": null
+        },
+        {
+          "name": "div_1",
+          "type": "Diverter_Feedback",
+          "length": null
+        },
+        {
+          "name": "div_2",
+          "type": "Diverter_Feedback",
+          "length": null
+        },
+        {
+          "name": "div_3",
+          "type": "Diverter_Feedback",
+          "length": null
+        },
+        {
+          "name": "tt_1",
+          "type": "Turntable_Feedback",
+          "length": null
+        },
+        {
+          "name": "rat_se",
+          "type": "Transfer_Feedback",
+          "length": null
+        },
+        {
+          "name": "rat_ne",
+          "type": "Transfer_Feedback",
+          "length": null
+        },
+        {
+          "name": "rat_nw",
+          "type": "Transfer_Feedback",
+          "length": null
+        },
+        {
+          "name": "rat_sw",
+          "type": "Transfer_Feedback",
+          "length": null
+        },
+        {
+          "name": "acc",
+          "type": "Accumulator_Feedback",
+          "length": null
+        },
+        {
+          "name": "door_1",
+          "type": "GuardDoor_Feedback",
+          "length": null
+        },
+        {
+          "name": "safety_1",
+          "type": "SafetyRelay_Feedback",
+          "length": null
+        },
+        {
+          "name": "chute_1",
+          "type": "Chute_Feedback",
+          "length": null
+        },
+        {
+          "name": "chute_2",
+          "type": "Chute_Feedback",
+          "length": null
+        },
+        {
+          "name": "chute_3",
+          "type": "Chute_Feedback",
+          "length": null
+        },
+        {
+          "name": "banner_1",
+          "type": "BOOL",
+          "length": 16
+        },
+        {
+          "name": "curtain_1",
+          "type": "BOOL",
+          "length": 24
+        },
+        {
+          "name": "clock",
+          "type": "LINT",
+          "length": null
+        }
+      ],
+      "fields": [
+        {
+          "byte": 0,
+          "bit": 0,
+          "type": "bit",
+          "path": "estop/sensor_states[0]",
+          "member": "estop"
+        },
+        {
+          "byte": 0,
+          "bit": 1,
+          "type": "bit",
+          "path": "reset/sensor_states[0]",
+          "member": "reset"
+        },
+        {
+          "byte": 0,
+          "bit": 2,
+          "type": "bit",
+          "path": "op_panel_start/sensor_states[0]",
+          "member": "op_panel_start"
+        },
+        {
+          "byte": 0,
+          "bit": 3,
+          "type": "bit",
+          "path": "op_panel_stop/sensor_states[0]",
+          "member": "op_panel_stop"
+        },
+        {
+          "byte": 0,
+          "bit": 4,
+          "type": "bit",
+          "path": "op_panel_reset/sensor_states[0]",
+          "member": "op_panel_reset"
+        },
+        {
+          "byte": 0,
+          "bit": 5,
+          "type": "bit",
+          "path": "s_high/sensor_states[0]",
+          "member": "s_high"
+        },
+        {
+          "byte": 0,
+          "bit": 6,
+          "type": "bit",
+          "path": "s_pick/sensor_states[0]",
+          "member": "s_pick"
+        },
+        {
+          "byte": 0,
+          "bit": 7,
+          "type": "bit",
+          "path": "s_tote/sensor_states[0]",
+          "member": "s_tote"
+        },
+        {
+          "byte": 1,
+          "bit": 0,
+          "type": "bit",
+          "path": "st_feed/isUp",
+          "member": "st_feed.isUp"
+        },
+        {
+          "byte": 1,
+          "bit": 1,
+          "type": "bit",
+          "path": "st_feed/occupied",
+          "member": "st_feed.occupied"
+        },
+        {
+          "byte": 1,
+          "bit": 2,
+          "type": "bit",
+          "path": "st_load/isUp",
+          "member": "st_load.isUp"
+        },
+        {
+          "byte": 1,
+          "bit": 3,
+          "type": "bit",
+          "path": "st_load/occupied",
+          "member": "st_load.occupied"
+        },
+        {
+          "byte": 1,
+          "bit": 4,
+          "type": "bit",
+          "path": "robot_1/busy",
+          "member": "robot_1.busy"
+        },
+        {
+          "byte": 1,
+          "bit": 5,
+          "type": "bit",
+          "path": "robot_1/holding",
+          "member": "robot_1.holding"
+        },
+        {
+          "byte": 1,
+          "bit": 6,
+          "type": "bit",
+          "path": "robot_1/partAtPick",
+          "member": "robot_1.partAtPick"
+        },
+        {
+          "byte": 1,
+          "bit": 7,
+          "type": "bit",
+          "path": "robot_1/placeReady",
+          "member": "robot_1.placeReady"
+        },
+        {
+          "byte": 2,
+          "bit": 0,
+          "type": "bit",
+          "path": "robot_1/ready",
+          "member": "robot_1.ready"
+        },
+        {
+          "byte": 2,
+          "bit": 1,
+          "type": "bit",
+          "path": "robot_1/atHome",
+          "member": "robot_1.atHome"
+        },
+        {
+          "byte": 2,
+          "bit": 2,
+          "type": "bit",
+          "path": "robot_1/inPosition",
+          "member": "robot_1.inPosition"
+        },
+        {
+          "byte": 2,
+          "bit": 3,
+          "type": "bit",
+          "path": "robot_1/fault",
+          "member": "robot_1.fault"
+        },
+        {
+          "byte": 2,
+          "bit": 4,
+          "type": "bit",
+          "path": "lift_1/moving",
+          "member": "lift_1.moving"
+        },
+        {
+          "byte": 2,
+          "bit": 5,
+          "type": "bit",
+          "path": "lift_1/atLevel",
+          "member": "lift_1.atLevel"
+        },
+        {
+          "byte": 2,
+          "bit": 6,
+          "type": "bit",
+          "path": "lift_1/occupied",
+          "member": "lift_1.occupied"
+        },
+        {
+          "byte": 2,
+          "bit": 7,
+          "type": "bit",
+          "path": "dws_1/noRead",
+          "member": "dws_1.noRead"
+        },
+        {
+          "byte": 3,
+          "bit": 0,
+          "type": "bit",
+          "path": "dws_1/present",
+          "member": "dws_1.present"
+        },
+        {
+          "byte": 3,
+          "bit": 1,
+          "type": "bit",
+          "path": "bcr_1/noRead",
+          "member": "bcr_1.noRead"
+        },
+        {
+          "byte": 3,
+          "bit": 2,
+          "type": "bit",
+          "path": "bcr_1/present",
+          "member": "bcr_1.present"
+        },
+        {
+          "byte": 3,
+          "bit": 3,
+          "type": "bit",
+          "path": "rfid_1/noRead",
+          "member": "rfid_1.noRead"
+        },
+        {
+          "byte": 3,
+          "bit": 4,
+          "type": "bit",
+          "path": "rfid_1/present",
+          "member": "rfid_1.present"
+        },
+        {
+          "byte": 3,
+          "bit": 5,
+          "type": "bit",
+          "path": "div_1/active",
+          "member": "div_1.active"
+        },
+        {
+          "byte": 3,
+          "bit": 6,
+          "type": "bit",
+          "path": "div_1/present",
+          "member": "div_1.present"
+        },
+        {
+          "byte": 3,
+          "bit": 7,
+          "type": "bit",
+          "path": "div_2/active",
+          "member": "div_2.active"
+        },
+        {
+          "byte": 4,
+          "bit": 0,
+          "type": "bit",
+          "path": "div_2/present",
+          "member": "div_2.present"
+        },
+        {
+          "byte": 4,
+          "bit": 1,
+          "type": "bit",
+          "path": "div_3/active",
+          "member": "div_3.active"
+        },
+        {
+          "byte": 4,
+          "bit": 2,
+          "type": "bit",
+          "path": "div_3/present",
+          "member": "div_3.present"
+        },
+        {
+          "byte": 4,
+          "bit": 3,
+          "type": "bit",
+          "path": "tt_1/turning",
+          "member": "tt_1.turning"
+        },
+        {
+          "byte": 4,
+          "bit": 4,
+          "type": "bit",
+          "path": "tt_1/inPosition",
+          "member": "tt_1.inPosition"
+        },
+        {
+          "byte": 4,
+          "bit": 5,
+          "type": "bit",
+          "path": "tt_1/occupied",
+          "member": "tt_1.occupied"
+        },
+        {
+          "byte": 4,
+          "bit": 6,
+          "type": "bit",
+          "path": "rat_se/present",
+          "member": "rat_se.present"
+        },
+        {
+          "byte": 4,
+          "bit": 7,
+          "type": "bit",
+          "path": "rat_se/centered",
+          "member": "rat_se.centered"
+        },
+        {
+          "byte": 5,
+          "bit": 0,
+          "type": "bit",
+          "path": "rat_se/up",
+          "member": "rat_se.up"
+        },
+        {
+          "byte": 5,
+          "bit": 1,
+          "type": "bit",
+          "path": "rat_ne/present",
+          "member": "rat_ne.present"
+        },
+        {
+          "byte": 5,
+          "bit": 2,
+          "type": "bit",
+          "path": "rat_ne/centered",
+          "member": "rat_ne.centered"
+        },
+        {
+          "byte": 5,
+          "bit": 3,
+          "type": "bit",
+          "path": "rat_ne/up",
+          "member": "rat_ne.up"
+        },
+        {
+          "byte": 5,
+          "bit": 4,
+          "type": "bit",
+          "path": "rat_nw/present",
+          "member": "rat_nw.present"
+        },
+        {
+          "byte": 5,
+          "bit": 5,
+          "type": "bit",
+          "path": "rat_nw/centered",
+          "member": "rat_nw.centered"
+        },
+        {
+          "byte": 5,
+          "bit": 6,
+          "type": "bit",
+          "path": "rat_nw/up",
+          "member": "rat_nw.up"
+        },
+        {
+          "byte": 5,
+          "bit": 7,
+          "type": "bit",
+          "path": "rat_sw/present",
+          "member": "rat_sw.present"
+        },
+        {
+          "byte": 6,
+          "bit": 0,
+          "type": "bit",
+          "path": "rat_sw/centered",
+          "member": "rat_sw.centered"
+        },
+        {
+          "byte": 6,
+          "bit": 1,
+          "type": "bit",
+          "path": "rat_sw/up",
+          "member": "rat_sw.up"
+        },
+        {
+          "byte": 6,
+          "bit": 2,
+          "type": "bit",
+          "path": "acc/full",
+          "member": "acc.full"
+        },
+        {
+          "byte": 6,
+          "bit": 3,
+          "type": "bit",
+          "path": "door_1/closed",
+          "member": "door_1.closed"
+        },
+        {
+          "byte": 6,
+          "bit": 4,
+          "type": "bit",
+          "path": "door_1/locked",
+          "member": "door_1.locked"
+        },
+        {
+          "byte": 6,
+          "bit": 5,
+          "type": "bit",
+          "path": "safety_1/ok",
+          "member": "safety_1.ok"
+        },
+        {
+          "byte": 6,
+          "bit": 6,
+          "type": "bit",
+          "path": "safety_1/tripped",
+          "member": "safety_1.tripped"
+        },
+        {
+          "byte": 6,
+          "bit": 7,
+          "type": "bit",
+          "path": "chute_1/full",
+          "member": "chute_1.full"
+        },
+        {
+          "byte": 7,
+          "bit": 0,
+          "type": "bit",
+          "path": "chute_2/full",
+          "member": "chute_2.full"
+        },
+        {
+          "byte": 7,
+          "bit": 1,
+          "type": "bit",
+          "path": "chute_3/full",
+          "member": "chute_3.full"
+        },
+        {
+          "byte": 8,
+          "bit": 0,
+          "type": "bit",
+          "path": "banner_1/sensor_states[0]",
+          "member": "banner_1[0]"
+        },
+        {
+          "byte": 8,
+          "bit": 1,
+          "type": "bit",
+          "path": "banner_1/sensor_states[1]",
+          "member": "banner_1[1]"
+        },
+        {
+          "byte": 8,
+          "bit": 2,
+          "type": "bit",
+          "path": "banner_1/sensor_states[2]",
+          "member": "banner_1[2]"
+        },
+        {
+          "byte": 8,
+          "bit": 3,
+          "type": "bit",
+          "path": "banner_1/sensor_states[3]",
+          "member": "banner_1[3]"
+        },
+        {
+          "byte": 8,
+          "bit": 4,
+          "type": "bit",
+          "path": "banner_1/sensor_states[4]",
+          "member": "banner_1[4]"
+        },
+        {
+          "byte": 8,
+          "bit": 5,
+          "type": "bit",
+          "path": "banner_1/sensor_states[5]",
+          "member": "banner_1[5]"
+        },
+        {
+          "byte": 8,
+          "bit": 6,
+          "type": "bit",
+          "path": "banner_1/sensor_states[6]",
+          "member": "banner_1[6]"
+        },
+        {
+          "byte": 8,
+          "bit": 7,
+          "type": "bit",
+          "path": "banner_1/sensor_states[7]",
+          "member": "banner_1[7]"
+        },
+        {
+          "byte": 9,
+          "bit": 0,
+          "type": "bit",
+          "path": "banner_1/sensor_states[8]",
+          "member": "banner_1[8]"
+        },
+        {
+          "byte": 9,
+          "bit": 1,
+          "type": "bit",
+          "path": "banner_1/sensor_states[9]",
+          "member": "banner_1[9]"
+        },
+        {
+          "byte": 9,
+          "bit": 2,
+          "type": "bit",
+          "path": "banner_1/sensor_states[10]",
+          "member": "banner_1[10]"
+        },
+        {
+          "byte": 9,
+          "bit": 3,
+          "type": "bit",
+          "path": "banner_1/sensor_states[11]",
+          "member": "banner_1[11]"
+        },
+        {
+          "byte": 9,
+          "bit": 4,
+          "type": "bit",
+          "path": "banner_1/sensor_states[12]",
+          "member": "banner_1[12]"
+        },
+        {
+          "byte": 9,
+          "bit": 5,
+          "type": "bit",
+          "path": "banner_1/sensor_states[13]",
+          "member": "banner_1[13]"
+        },
+        {
+          "byte": 9,
+          "bit": 6,
+          "type": "bit",
+          "path": "banner_1/sensor_states[14]",
+          "member": "banner_1[14]"
+        },
+        {
+          "byte": 9,
+          "bit": 7,
+          "type": "bit",
+          "path": "banner_1/sensor_states[15]",
+          "member": "banner_1[15]"
+        },
+        {
+          "byte": 10,
+          "bit": 0,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[0]",
+          "member": "curtain_1[0]"
+        },
+        {
+          "byte": 10,
+          "bit": 1,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[1]",
+          "member": "curtain_1[1]"
+        },
+        {
+          "byte": 10,
+          "bit": 2,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[2]",
+          "member": "curtain_1[2]"
+        },
+        {
+          "byte": 10,
+          "bit": 3,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[3]",
+          "member": "curtain_1[3]"
+        },
+        {
+          "byte": 10,
+          "bit": 4,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[4]",
+          "member": "curtain_1[4]"
+        },
+        {
+          "byte": 10,
+          "bit": 5,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[5]",
+          "member": "curtain_1[5]"
+        },
+        {
+          "byte": 10,
+          "bit": 6,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[6]",
+          "member": "curtain_1[6]"
+        },
+        {
+          "byte": 10,
+          "bit": 7,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[7]",
+          "member": "curtain_1[7]"
+        },
+        {
+          "byte": 11,
+          "bit": 0,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[8]",
+          "member": "curtain_1[8]"
+        },
+        {
+          "byte": 11,
+          "bit": 1,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[9]",
+          "member": "curtain_1[9]"
+        },
+        {
+          "byte": 11,
+          "bit": 2,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[10]",
+          "member": "curtain_1[10]"
+        },
+        {
+          "byte": 11,
+          "bit": 3,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[11]",
+          "member": "curtain_1[11]"
+        },
+        {
+          "byte": 11,
+          "bit": 4,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[12]",
+          "member": "curtain_1[12]"
+        },
+        {
+          "byte": 11,
+          "bit": 5,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[13]",
+          "member": "curtain_1[13]"
+        },
+        {
+          "byte": 11,
+          "bit": 6,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[14]",
+          "member": "curtain_1[14]"
+        },
+        {
+          "byte": 11,
+          "bit": 7,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[15]",
+          "member": "curtain_1[15]"
+        },
+        {
+          "byte": 12,
+          "bit": 0,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[16]",
+          "member": "curtain_1[16]"
+        },
+        {
+          "byte": 12,
+          "bit": 1,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[17]",
+          "member": "curtain_1[17]"
+        },
+        {
+          "byte": 12,
+          "bit": 2,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[18]",
+          "member": "curtain_1[18]"
+        },
+        {
+          "byte": 12,
+          "bit": 3,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[19]",
+          "member": "curtain_1[19]"
+        },
+        {
+          "byte": 12,
+          "bit": 4,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[20]",
+          "member": "curtain_1[20]"
+        },
+        {
+          "byte": 12,
+          "bit": 5,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[21]",
+          "member": "curtain_1[21]"
+        },
+        {
+          "byte": 12,
+          "bit": 6,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[22]",
+          "member": "curtain_1[22]"
+        },
+        {
+          "byte": 12,
+          "bit": 7,
+          "type": "bit",
+          "path": "curtain_1/sensor_states[23]",
+          "member": "curtain_1[23]"
+        },
+        {
+          "byte": 13,
+          "bit": null,
+          "type": "uint16",
+          "path": "robot_1/cycles",
+          "member": "robot_1.cycles"
+        },
+        {
+          "byte": 15,
+          "bit": null,
+          "type": "byte",
+          "path": "robot_1/faultCode",
+          "member": "robot_1.faultCode"
+        },
+        {
+          "byte": 16,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/j1",
+          "member": "robot_1.j1"
+        },
+        {
+          "byte": 20,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/j2",
+          "member": "robot_1.j2"
+        },
+        {
+          "byte": 24,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/j3",
+          "member": "robot_1.j3"
+        },
+        {
+          "byte": 28,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/j4",
+          "member": "robot_1.j4"
+        },
+        {
+          "byte": 32,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/j5",
+          "member": "robot_1.j5"
+        },
+        {
+          "byte": 36,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/j6",
+          "member": "robot_1.j6"
+        },
+        {
+          "byte": 40,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/tcpX",
+          "member": "robot_1.tcpX"
+        },
+        {
+          "byte": 44,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/tcpY",
+          "member": "robot_1.tcpY"
+        },
+        {
+          "byte": 48,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/tcpZ",
+          "member": "robot_1.tcpZ"
+        },
+        {
+          "byte": 52,
+          "bit": null,
+          "type": "byte",
+          "path": "lift_1/level",
+          "member": "lift_1.level"
+        },
+        {
+          "byte": 53,
+          "bit": null,
+          "type": "uint32",
+          "path": "dws_1/code",
+          "member": "dws_1.code"
+        },
+        {
+          "byte": 57,
+          "bit": null,
+          "type": "byte",
+          "path": "dws_1/destination",
+          "member": "dws_1.destination"
+        },
+        {
+          "byte": 58,
+          "bit": null,
+          "type": "uint16",
+          "path": "dws_1/readCount",
+          "member": "dws_1.readCount"
+        },
+        {
+          "byte": 60,
+          "bit": null,
+          "type": "float",
+          "path": "dws_1/weight",
+          "member": "dws_1.weight"
+        },
+        {
+          "byte": 64,
+          "bit": null,
+          "type": "float",
+          "path": "dws_1/measuredLength",
+          "member": "dws_1.measuredLength"
+        },
+        {
+          "byte": 68,
+          "bit": null,
+          "type": "float",
+          "path": "dws_1/measuredWidth",
+          "member": "dws_1.measuredWidth"
+        },
+        {
+          "byte": 72,
+          "bit": null,
+          "type": "float",
+          "path": "dws_1/measuredHeight",
+          "member": "dws_1.measuredHeight"
+        },
+        {
+          "byte": 76,
+          "bit": null,
+          "type": "uint32",
+          "path": "bcr_1/code",
+          "member": "bcr_1.code"
+        },
+        {
+          "byte": 80,
+          "bit": null,
+          "type": "byte",
+          "path": "bcr_1/destination",
+          "member": "bcr_1.destination"
+        },
+        {
+          "byte": 81,
+          "bit": null,
+          "type": "uint16",
+          "path": "bcr_1/readCount",
+          "member": "bcr_1.readCount"
+        },
+        {
+          "byte": 83,
+          "bit": null,
+          "type": "float",
+          "path": "bcr_1/weight",
+          "member": "bcr_1.weight"
+        },
+        {
+          "byte": 87,
+          "bit": null,
+          "type": "float",
+          "path": "bcr_1/measuredLength",
+          "member": "bcr_1.measuredLength"
+        },
+        {
+          "byte": 91,
+          "bit": null,
+          "type": "float",
+          "path": "bcr_1/measuredWidth",
+          "member": "bcr_1.measuredWidth"
+        },
+        {
+          "byte": 95,
+          "bit": null,
+          "type": "float",
+          "path": "bcr_1/measuredHeight",
+          "member": "bcr_1.measuredHeight"
+        },
+        {
+          "byte": 99,
+          "bit": null,
+          "type": "uint32",
+          "path": "rfid_1/code",
+          "member": "rfid_1.code"
+        },
+        {
+          "byte": 103,
+          "bit": null,
+          "type": "byte",
+          "path": "rfid_1/destination",
+          "member": "rfid_1.destination"
+        },
+        {
+          "byte": 104,
+          "bit": null,
+          "type": "uint16",
+          "path": "rfid_1/readCount",
+          "member": "rfid_1.readCount"
+        },
+        {
+          "byte": 106,
+          "bit": null,
+          "type": "float",
+          "path": "rfid_1/weight",
+          "member": "rfid_1.weight"
+        },
+        {
+          "byte": 110,
+          "bit": null,
+          "type": "float",
+          "path": "rfid_1/measuredLength",
+          "member": "rfid_1.measuredLength"
+        },
+        {
+          "byte": 114,
+          "bit": null,
+          "type": "float",
+          "path": "rfid_1/measuredWidth",
+          "member": "rfid_1.measuredWidth"
+        },
+        {
+          "byte": 118,
+          "bit": null,
+          "type": "float",
+          "path": "rfid_1/measuredHeight",
+          "member": "rfid_1.measuredHeight"
+        },
+        {
+          "byte": 122,
+          "bit": null,
+          "type": "uint32",
+          "path": "div_1/presentCode",
+          "member": "div_1.presentCode"
+        },
+        {
+          "byte": 126,
+          "bit": null,
+          "type": "uint16",
+          "path": "div_1/diverted",
+          "member": "div_1.diverted"
+        },
+        {
+          "byte": 128,
+          "bit": null,
+          "type": "uint32",
+          "path": "div_2/presentCode",
+          "member": "div_2.presentCode"
+        },
+        {
+          "byte": 132,
+          "bit": null,
+          "type": "uint16",
+          "path": "div_2/diverted",
+          "member": "div_2.diverted"
+        },
+        {
+          "byte": 134,
+          "bit": null,
+          "type": "uint32",
+          "path": "div_3/presentCode",
+          "member": "div_3.presentCode"
+        },
+        {
+          "byte": 138,
+          "bit": null,
+          "type": "uint16",
+          "path": "div_3/diverted",
+          "member": "div_3.diverted"
+        },
+        {
+          "byte": 140,
+          "bit": null,
+          "type": "byte",
+          "path": "tt_1/index",
+          "member": "tt_1.index"
+        },
+        {
+          "byte": 141,
+          "bit": null,
+          "type": "uint16",
+          "path": "rat_se/transferred",
+          "member": "rat_se.transferred"
+        },
+        {
+          "byte": 143,
+          "bit": null,
+          "type": "uint16",
+          "path": "rat_ne/transferred",
+          "member": "rat_ne.transferred"
+        },
+        {
+          "byte": 145,
+          "bit": null,
+          "type": "uint16",
+          "path": "rat_nw/transferred",
+          "member": "rat_nw.transferred"
+        },
+        {
+          "byte": 147,
+          "bit": null,
+          "type": "uint16",
+          "path": "rat_sw/transferred",
+          "member": "rat_sw.transferred"
+        },
+        {
+          "byte": 149,
+          "bit": null,
+          "type": "uint16",
+          "path": "acc/zones",
+          "member": "acc.zones"
+        },
+        {
+          "byte": 151,
+          "bit": null,
+          "type": "uint16",
+          "path": "chute_1/count",
+          "member": "chute_1.count"
+        },
+        {
+          "byte": 153,
+          "bit": null,
+          "type": "uint16",
+          "path": "chute_2/count",
+          "member": "chute_2.count"
+        },
+        {
+          "byte": 155,
+          "bit": null,
+          "type": "uint16",
+          "path": "chute_3/count",
+          "member": "chute_3.count"
+        },
+        {
+          "byte": 157,
+          "bit": null,
+          "type": "uint64",
+          "path": "clock/nanoseconds",
+          "member": "clock"
+        }
+      ]
+    },
+    {
+      "name": "Sim_Output",
+      "frameType": 1,
+      "size": 240,
+      "fingerprint": 2029596134,
+      "members": [
+        {
+          "name": "op_panel_run",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "op_panel_fault",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "op_panel_horn",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "infeed",
+          "type": "BeltFreq_Command",
+          "length": null
+        },
+        {
+          "name": "sorter",
+          "type": "BeltFreq_Command",
+          "length": null
+        },
+        {
+          "name": "st_feed",
+          "type": "Stopper_Command",
+          "length": null
+        },
+        {
+          "name": "st_load",
+          "type": "Stopper_Command",
+          "length": null
+        },
+        {
+          "name": "robot_1",
+          "type": "Robot_Command",
+          "length": null
+        },
+        {
+          "name": "div_1",
+          "type": "Diverter_Command",
+          "length": null
+        },
+        {
+          "name": "div_2",
+          "type": "Diverter_Command",
+          "length": null
+        },
+        {
+          "name": "div_3",
+          "type": "Diverter_Command",
+          "length": null
+        },
+        {
+          "name": "rat_se",
+          "type": "Transfer_Command",
+          "length": null
+        },
+        {
+          "name": "rat_ne",
+          "type": "Transfer_Command",
+          "length": null
+        },
+        {
+          "name": "rat_nw",
+          "type": "Transfer_Command",
+          "length": null
+        },
+        {
+          "name": "rat_sw",
+          "type": "Transfer_Command",
+          "length": null
+        },
+        {
+          "name": "acc",
+          "type": "Accumulator_Command",
+          "length": null
+        },
+        {
+          "name": "door_1",
+          "type": "GuardDoor_Command",
+          "length": null
+        },
+        {
+          "name": "safety_1",
+          "type": "SafetyRelay_Command",
+          "length": null
+        },
+        {
+          "name": "chute_1",
+          "type": "Chute_Command",
+          "length": null
+        },
+        {
+          "name": "chute_2",
+          "type": "Chute_Command",
+          "length": null
+        },
+        {
+          "name": "chute_3",
+          "type": "Chute_Command",
+          "length": null
+        },
+        {
+          "name": "loop_s",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "loop_e",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "loop_n",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "loop_w",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "feed",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "low",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "lift",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "high",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "under",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "acc_1",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "acc_2",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "acc_3",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "scan",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "branch_1",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "branch_2",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "branch_3",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "tt_belt",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "reject",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "tote_in",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "tote_curve",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "tote_up",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "tote_turn",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "tote_out",
+          "type": "BeltDrive_Command",
+          "length": null
+        },
+        {
+          "name": "lift_1",
+          "type": "Elevator_Command",
+          "length": null
+        },
+        {
+          "name": "tt_1",
+          "type": "Turntable_Command",
+          "length": null
+        }
+      ],
+      "fields": [
+        {
+          "byte": 0,
+          "bit": 0,
+          "type": "bit",
+          "path": "op_panel_run/isOn",
+          "member": "op_panel_run"
+        },
+        {
+          "byte": 0,
+          "bit": 1,
+          "type": "bit",
+          "path": "op_panel_fault/isOn",
+          "member": "op_panel_fault"
+        },
+        {
+          "byte": 0,
+          "bit": 2,
+          "type": "bit",
+          "path": "op_panel_horn/isOn",
+          "member": "op_panel_horn"
+        },
+        {
+          "byte": 0,
+          "bit": 3,
+          "type": "bit",
+          "path": "infeed/run",
+          "member": "infeed.run"
+        },
+        {
+          "byte": 0,
+          "bit": 4,
+          "type": "bit",
+          "path": "infeed/reverse",
+          "member": "infeed.reverse"
+        },
+        {
+          "byte": 0,
+          "bit": 5,
+          "type": "bit",
+          "path": "sorter/run",
+          "member": "sorter.run"
+        },
+        {
+          "byte": 0,
+          "bit": 6,
+          "type": "bit",
+          "path": "sorter/reverse",
+          "member": "sorter.reverse"
+        },
+        {
+          "byte": 0,
+          "bit": 7,
+          "type": "bit",
+          "path": "st_feed/release",
+          "member": "st_feed.release"
+        },
+        {
+          "byte": 1,
+          "bit": 0,
+          "type": "bit",
+          "path": "st_load/release",
+          "member": "st_load.release"
+        },
+        {
+          "byte": 1,
+          "bit": 1,
+          "type": "bit",
+          "path": "robot_1/start",
+          "member": "robot_1.start"
+        },
+        {
+          "byte": 1,
+          "bit": 2,
+          "type": "bit",
+          "path": "robot_1/enable",
+          "member": "robot_1.enable"
+        },
+        {
+          "byte": 1,
+          "bit": 3,
+          "type": "bit",
+          "path": "robot_1/hold",
+          "member": "robot_1.hold"
+        },
+        {
+          "byte": 1,
+          "bit": 4,
+          "type": "bit",
+          "path": "robot_1/faultReset",
+          "member": "robot_1.faultReset"
+        },
+        {
+          "byte": 1,
+          "bit": 5,
+          "type": "bit",
+          "path": "robot_1/gripperClose",
+          "member": "robot_1.gripperClose"
+        },
+        {
+          "byte": 1,
+          "bit": 6,
+          "type": "bit",
+          "path": "div_1/divert",
+          "member": "div_1.divert"
+        },
+        {
+          "byte": 1,
+          "bit": 7,
+          "type": "bit",
+          "path": "div_2/divert",
+          "member": "div_2.divert"
+        },
+        {
+          "byte": 2,
+          "bit": 0,
+          "type": "bit",
+          "path": "div_3/divert",
+          "member": "div_3.divert"
+        },
+        {
+          "byte": 2,
+          "bit": 1,
+          "type": "bit",
+          "path": "rat_se/transfer",
+          "member": "rat_se.transfer"
+        },
+        {
+          "byte": 2,
+          "bit": 2,
+          "type": "bit",
+          "path": "rat_ne/transfer",
+          "member": "rat_ne.transfer"
+        },
+        {
+          "byte": 2,
+          "bit": 3,
+          "type": "bit",
+          "path": "rat_nw/transfer",
+          "member": "rat_nw.transfer"
+        },
+        {
+          "byte": 2,
+          "bit": 4,
+          "type": "bit",
+          "path": "rat_sw/transfer",
+          "member": "rat_sw.transfer"
+        },
+        {
+          "byte": 2,
+          "bit": 5,
+          "type": "bit",
+          "path": "acc/release",
+          "member": "acc.release"
+        },
+        {
+          "byte": 2,
+          "bit": 6,
+          "type": "bit",
+          "path": "door_1/lock",
+          "member": "door_1.lock"
+        },
+        {
+          "byte": 2,
+          "bit": 7,
+          "type": "bit",
+          "path": "safety_1/reset",
+          "member": "safety_1.reset"
+        },
+        {
+          "byte": 3,
+          "bit": 0,
+          "type": "bit",
+          "path": "chute_1/empty",
+          "member": "chute_1.empty"
+        },
+        {
+          "byte": 3,
+          "bit": 1,
+          "type": "bit",
+          "path": "chute_2/empty",
+          "member": "chute_2.empty"
+        },
+        {
+          "byte": 3,
+          "bit": 2,
+          "type": "bit",
+          "path": "chute_3/empty",
+          "member": "chute_3.empty"
+        },
+        {
+          "byte": 4,
+          "bit": null,
+          "type": "float",
+          "path": "loop_s/speed",
+          "member": "loop_s.speed"
+        },
+        {
+          "byte": 8,
+          "bit": null,
+          "type": "float",
+          "path": "loop_s/directionAngle",
+          "member": "loop_s.directionAngle"
+        },
+        {
+          "byte": 12,
+          "bit": null,
+          "type": "float",
+          "path": "loop_e/speed",
+          "member": "loop_e.speed"
+        },
+        {
+          "byte": 16,
+          "bit": null,
+          "type": "float",
+          "path": "loop_e/directionAngle",
+          "member": "loop_e.directionAngle"
+        },
+        {
+          "byte": 20,
+          "bit": null,
+          "type": "float",
+          "path": "loop_n/speed",
+          "member": "loop_n.speed"
+        },
+        {
+          "byte": 24,
+          "bit": null,
+          "type": "float",
+          "path": "loop_n/directionAngle",
+          "member": "loop_n.directionAngle"
+        },
+        {
+          "byte": 28,
+          "bit": null,
+          "type": "float",
+          "path": "loop_w/speed",
+          "member": "loop_w.speed"
+        },
+        {
+          "byte": 32,
+          "bit": null,
+          "type": "float",
+          "path": "loop_w/directionAngle",
+          "member": "loop_w.directionAngle"
+        },
+        {
+          "byte": 36,
+          "bit": null,
+          "type": "float",
+          "path": "feed/speed",
+          "member": "feed.speed"
+        },
+        {
+          "byte": 40,
+          "bit": null,
+          "type": "float",
+          "path": "feed/directionAngle",
+          "member": "feed.directionAngle"
+        },
+        {
+          "byte": 44,
+          "bit": null,
+          "type": "float",
+          "path": "low/speed",
+          "member": "low.speed"
+        },
+        {
+          "byte": 48,
+          "bit": null,
+          "type": "float",
+          "path": "low/directionAngle",
+          "member": "low.directionAngle"
+        },
+        {
+          "byte": 52,
+          "bit": null,
+          "type": "float",
+          "path": "lift/speed",
+          "member": "lift.speed"
+        },
+        {
+          "byte": 56,
+          "bit": null,
+          "type": "float",
+          "path": "lift/directionAngle",
+          "member": "lift.directionAngle"
+        },
+        {
+          "byte": 60,
+          "bit": null,
+          "type": "float",
+          "path": "high/speed",
+          "member": "high.speed"
+        },
+        {
+          "byte": 64,
+          "bit": null,
+          "type": "float",
+          "path": "high/directionAngle",
+          "member": "high.directionAngle"
+        },
+        {
+          "byte": 68,
+          "bit": null,
+          "type": "float",
+          "path": "under/speed",
+          "member": "under.speed"
+        },
+        {
+          "byte": 72,
+          "bit": null,
+          "type": "float",
+          "path": "under/directionAngle",
+          "member": "under.directionAngle"
+        },
+        {
+          "byte": 76,
+          "bit": null,
+          "type": "float",
+          "path": "infeed/frequency",
+          "member": "infeed.frequency"
+        },
+        {
+          "byte": 80,
+          "bit": null,
+          "type": "float",
+          "path": "acc_1/speed",
+          "member": "acc_1.speed"
+        },
+        {
+          "byte": 84,
+          "bit": null,
+          "type": "float",
+          "path": "acc_1/directionAngle",
+          "member": "acc_1.directionAngle"
+        },
+        {
+          "byte": 88,
+          "bit": null,
+          "type": "float",
+          "path": "acc_2/speed",
+          "member": "acc_2.speed"
+        },
+        {
+          "byte": 92,
+          "bit": null,
+          "type": "float",
+          "path": "acc_2/directionAngle",
+          "member": "acc_2.directionAngle"
+        },
+        {
+          "byte": 96,
+          "bit": null,
+          "type": "float",
+          "path": "acc_3/speed",
+          "member": "acc_3.speed"
+        },
+        {
+          "byte": 100,
+          "bit": null,
+          "type": "float",
+          "path": "acc_3/directionAngle",
+          "member": "acc_3.directionAngle"
+        },
+        {
+          "byte": 104,
+          "bit": null,
+          "type": "float",
+          "path": "scan/speed",
+          "member": "scan.speed"
+        },
+        {
+          "byte": 108,
+          "bit": null,
+          "type": "float",
+          "path": "scan/directionAngle",
+          "member": "scan.directionAngle"
+        },
+        {
+          "byte": 112,
+          "bit": null,
+          "type": "float",
+          "path": "sorter/frequency",
+          "member": "sorter.frequency"
+        },
+        {
+          "byte": 116,
+          "bit": null,
+          "type": "float",
+          "path": "branch_1/speed",
+          "member": "branch_1.speed"
+        },
+        {
+          "byte": 120,
+          "bit": null,
+          "type": "float",
+          "path": "branch_1/directionAngle",
+          "member": "branch_1.directionAngle"
+        },
+        {
+          "byte": 124,
+          "bit": null,
+          "type": "float",
+          "path": "branch_2/speed",
+          "member": "branch_2.speed"
+        },
+        {
+          "byte": 128,
+          "bit": null,
+          "type": "float",
+          "path": "branch_2/directionAngle",
+          "member": "branch_2.directionAngle"
+        },
+        {
+          "byte": 132,
+          "bit": null,
+          "type": "float",
+          "path": "branch_3/speed",
+          "member": "branch_3.speed"
+        },
+        {
+          "byte": 136,
+          "bit": null,
+          "type": "float",
+          "path": "branch_3/directionAngle",
+          "member": "branch_3.directionAngle"
+        },
+        {
+          "byte": 140,
+          "bit": null,
+          "type": "float",
+          "path": "tt_belt/speed",
+          "member": "tt_belt.speed"
+        },
+        {
+          "byte": 144,
+          "bit": null,
+          "type": "float",
+          "path": "tt_belt/directionAngle",
+          "member": "tt_belt.directionAngle"
+        },
+        {
+          "byte": 148,
+          "bit": null,
+          "type": "float",
+          "path": "reject/speed",
+          "member": "reject.speed"
+        },
+        {
+          "byte": 152,
+          "bit": null,
+          "type": "float",
+          "path": "reject/directionAngle",
+          "member": "reject.directionAngle"
+        },
+        {
+          "byte": 156,
+          "bit": null,
+          "type": "float",
+          "path": "tote_in/speed",
+          "member": "tote_in.speed"
+        },
+        {
+          "byte": 160,
+          "bit": null,
+          "type": "float",
+          "path": "tote_in/directionAngle",
+          "member": "tote_in.directionAngle"
+        },
+        {
+          "byte": 164,
+          "bit": null,
+          "type": "float",
+          "path": "tote_curve/speed",
+          "member": "tote_curve.speed"
+        },
+        {
+          "byte": 168,
+          "bit": null,
+          "type": "float",
+          "path": "tote_curve/directionAngle",
+          "member": "tote_curve.directionAngle"
+        },
+        {
+          "byte": 172,
+          "bit": null,
+          "type": "float",
+          "path": "tote_up/speed",
+          "member": "tote_up.speed"
+        },
+        {
+          "byte": 176,
+          "bit": null,
+          "type": "float",
+          "path": "tote_up/directionAngle",
+          "member": "tote_up.directionAngle"
+        },
+        {
+          "byte": 180,
+          "bit": null,
+          "type": "float",
+          "path": "tote_turn/speed",
+          "member": "tote_turn.speed"
+        },
+        {
+          "byte": 184,
+          "bit": null,
+          "type": "float",
+          "path": "tote_turn/directionAngle",
+          "member": "tote_turn.directionAngle"
+        },
+        {
+          "byte": 188,
+          "bit": null,
+          "type": "float",
+          "path": "tote_out/speed",
+          "member": "tote_out.speed"
+        },
+        {
+          "byte": 192,
+          "bit": null,
+          "type": "float",
+          "path": "tote_out/directionAngle",
+          "member": "tote_out.directionAngle"
+        },
+        {
+          "byte": 196,
+          "bit": null,
+          "type": "byte",
+          "path": "robot_1/program",
+          "member": "robot_1.program_"
+        },
+        {
+          "byte": 197,
+          "bit": null,
+          "type": "byte",
+          "path": "robot_1/speedOverride",
+          "member": "robot_1.speedOverride"
+        },
+        {
+          "byte": 198,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/targetX",
+          "member": "robot_1.targetX"
+        },
+        {
+          "byte": 202,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/targetY",
+          "member": "robot_1.targetY"
+        },
+        {
+          "byte": 206,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/targetZ",
+          "member": "robot_1.targetZ"
+        },
+        {
+          "byte": 210,
+          "bit": null,
+          "type": "float",
+          "path": "robot_1/targetYaw",
+          "member": "robot_1.targetYaw"
+        },
+        {
+          "byte": 214,
+          "bit": null,
+          "type": "byte",
+          "path": "lift_1/targetLevel",
+          "member": "lift_1.targetLevel"
+        },
+        {
+          "byte": 215,
+          "bit": null,
+          "type": "float",
+          "path": "div_1/commandSpeed",
+          "member": "div_1.commandSpeed"
+        },
+        {
+          "byte": 219,
+          "bit": null,
+          "type": "float",
+          "path": "div_1/commandAngle",
+          "member": "div_1.commandAngle"
+        },
+        {
+          "byte": 223,
+          "bit": null,
+          "type": "float",
+          "path": "div_2/commandSpeed",
+          "member": "div_2.commandSpeed"
+        },
+        {
+          "byte": 227,
+          "bit": null,
+          "type": "float",
+          "path": "div_2/commandAngle",
+          "member": "div_2.commandAngle"
+        },
+        {
+          "byte": 231,
+          "bit": null,
+          "type": "float",
+          "path": "div_3/commandSpeed",
+          "member": "div_3.commandSpeed"
+        },
+        {
+          "byte": 235,
+          "bit": null,
+          "type": "float",
+          "path": "div_3/commandAngle",
+          "member": "div_3.commandAngle"
+        },
+        {
+          "byte": 239,
+          "bit": null,
+          "type": "byte",
+          "path": "tt_1/targetIndex",
+          "member": "tt_1.targetIndex"
+        }
+      ]
+    },
+    {
+      "name": "Metric_Layout_1",
+      "frameType": 2,
+      "size": 26,
+      "fingerprint": 4123782249,
+      "members": [
+        {
+          "name": "perf_scan_time_ms",
+          "type": "REAL",
+          "length": null
+        },
+        {
+          "name": "perf_cycle_time_ms",
+          "type": "REAL",
+          "length": null
+        },
+        {
+          "name": "perf_fn_elapsed_us",
+          "type": "REAL",
+          "length": null
+        },
+        {
+          "name": "perf_sample_count",
+          "type": "UDINT",
+          "length": null
+        },
+        {
+          "name": "results_last_result_code",
+          "type": "UINT",
+          "length": null
+        },
+        {
+          "name": "results_belt_1_velocity",
+          "type": "REAL",
+          "length": 2
+        }
+      ],
+      "fields": [
+        {
+          "byte": 0,
+          "bit": null,
+          "type": "float",
+          "path": "perf/scan_time_ms",
+          "member": "perf_scan_time_ms"
+        },
+        {
+          "byte": 4,
+          "bit": null,
+          "type": "float",
+          "path": "perf/cycle_time_ms",
+          "member": "perf_cycle_time_ms"
+        },
+        {
+          "byte": 8,
+          "bit": null,
+          "type": "float",
+          "path": "perf/fn_elapsed_us",
+          "member": "perf_fn_elapsed_us"
+        },
+        {
+          "byte": 12,
+          "bit": null,
+          "type": "uint32",
+          "path": "perf/sample_count",
+          "member": "perf_sample_count"
+        },
+        {
+          "byte": 16,
+          "bit": null,
+          "type": "uint16",
+          "path": "results/last_result_code",
+          "member": "results_last_result_code"
+        },
+        {
+          "byte": 18,
+          "bit": null,
+          "type": "float",
+          "path": "results/belt_1_velocity[0]",
+          "member": "results_belt_1_velocity[0]"
+        },
+        {
+          "byte": 22,
+          "bit": null,
+          "type": "float",
+          "path": "results/belt_1_velocity[1]",
+          "member": "results_belt_1_velocity[1]"
+        }
+      ]
+    },
+    {
+      "name": "Metric_Layout_2",
+      "frameType": 3,
+      "size": 10,
+      "fingerprint": 337010955,
+      "members": [
+        {
+          "name": "env_temperature_c",
+          "type": "REAL",
+          "length": null
+        },
+        {
+          "name": "env_humidity_pct",
+          "type": "REAL",
+          "length": null
+        },
+        {
+          "name": "env_vibration_alarm_code",
+          "type": "UINT",
+          "length": null
+        }
+      ],
+      "fields": [
+        {
+          "byte": 0,
+          "bit": null,
+          "type": "float",
+          "path": "env/temperature_c",
+          "member": "env_temperature_c"
+        },
+        {
+          "byte": 4,
+          "bit": null,
+          "type": "float",
+          "path": "env/humidity_pct",
+          "member": "env_humidity_pct"
+        },
+        {
+          "byte": 8,
+          "bit": null,
+          "type": "uint16",
+          "path": "env/vibration_alarm_code",
+          "member": "env_vibration_alarm_code"
+        }
+      ]
+    },
+    {
+      "name": "Metric_Layout_3",
+      "frameType": 5,
+      "size": 5,
+      "fingerprint": 1450499509,
+      "members": [
+        {
+          "name": "test123_led",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "test123_led2",
+          "type": "BOOL",
+          "length": null
+        },
+        {
+          "name": "test123_v",
+          "type": "REAL",
+          "length": null
+        }
+      ],
+      "fields": [
+        {
+          "byte": 0,
+          "bit": 0,
+          "type": "bit",
+          "path": "test123/led",
+          "member": "test123_led"
+        },
+        {
+          "byte": 0,
+          "bit": 1,
+          "type": "bit",
+          "path": "test123/led2",
+          "member": "test123_led2"
+        },
+        {
+          "byte": 1,
+          "bit": null,
+          "type": "float",
+          "path": "test123/v",
+          "member": "test123_v"
+        }
+      ]
+    }
+  ],
+  "fingerprint": 3827810726,
+  "plcTags": [
+    {
+      "key": "estop/sensor_states",
+      "name": "estop",
+      "stName": "estop",
+      "table": "Sorting",
+      "comment": "SORT E-STOP",
+      "dataType": "Bool",
+      "address": "%I0.0",
+      "frame": "Sim_Input",
+      "member": "estop",
+      "input": true
+    },
+    {
+      "key": "reset/sensor_states",
+      "name": "reset",
+      "stName": "reset",
+      "table": "Sorting",
+      "comment": "SORT RESET",
+      "dataType": "Bool",
+      "address": "%I0.1",
+      "frame": "Sim_Input",
+      "member": "reset",
+      "input": true
+    },
+    {
+      "key": "op_panel_start/sensor_states",
+      "name": "op_panel_start",
+      "stName": "op_panel_start",
+      "table": "Operator panel",
+      "comment": "START",
+      "dataType": "Bool",
+      "address": "%I0.2",
+      "frame": "Sim_Input",
+      "member": "op_panel_start",
+      "input": true
+    },
+    {
+      "key": "op_panel_stop/sensor_states",
+      "name": "op_panel_stop",
+      "stName": "op_panel_stop",
+      "table": "Operator panel",
+      "comment": "STOP",
+      "dataType": "Bool",
+      "address": "%I0.3",
+      "frame": "Sim_Input",
+      "member": "op_panel_stop",
+      "input": true
+    },
+    {
+      "key": "op_panel_reset/sensor_states",
+      "name": "op_panel_reset",
+      "stName": "op_panel_reset",
+      "table": "Operator panel",
+      "comment": "RESET",
+      "dataType": "Bool",
+      "address": "%I0.4",
+      "frame": "Sim_Input",
+      "member": "op_panel_reset",
+      "input": true
+    },
+    {
+      "key": "s_high/sensor_states",
+      "name": "s_high",
+      "stName": "s_high",
+      "table": "Pallet loop",
+      "comment": "L1 sensor",
+      "dataType": "Bool",
+      "address": "%I0.5",
+      "frame": "Sim_Input",
+      "member": "s_high",
+      "input": true
+    },
+    {
+      "key": "s_pick/sensor_states",
+      "name": "s_pick",
+      "stName": "s_pick",
+      "table": "Pallet loop",
+      "comment": "Pick sensor",
+      "dataType": "Bool",
+      "address": "%I0.6",
+      "frame": "Sim_Input",
+      "member": "s_pick",
+      "input": true
+    },
+    {
+      "key": "s_tote/sensor_states",
+      "name": "s_tote",
+      "stName": "s_tote",
+      "table": "Tote line",
+      "comment": "Tote out",
+      "dataType": "Bool",
+      "address": "%I0.7",
+      "frame": "Sim_Input",
+      "member": "s_tote",
+      "input": true
+    },
+    {
+      "key": "st_feed/isUp",
+      "name": "st_feed_isUp",
+      "stName": "st_feed_isUp",
+      "table": "Pallet loop",
+      "comment": "Feed stop",
+      "dataType": "Bool",
+      "address": "%I1.0",
+      "frame": "Sim_Input",
+      "member": "st_feed.isUp",
+      "input": true
+    },
+    {
+      "key": "st_feed/occupied",
+      "name": "st_feed_occupied",
+      "stName": "st_feed_occupied",
+      "table": "Pallet loop",
+      "comment": "Feed stop",
+      "dataType": "Bool",
+      "address": "%I1.1",
+      "frame": "Sim_Input",
+      "member": "st_feed.occupied",
+      "input": true
+    },
+    {
+      "key": "st_load/isUp",
+      "name": "st_load_isUp",
+      "stName": "st_load_isUp",
+      "table": "Pallet loop",
+      "comment": "Load stop",
+      "dataType": "Bool",
+      "address": "%I1.2",
+      "frame": "Sim_Input",
+      "member": "st_load.isUp",
+      "input": true
+    },
+    {
+      "key": "st_load/occupied",
+      "name": "st_load_occupied",
+      "stName": "st_load_occupied",
+      "table": "Pallet loop",
+      "comment": "Load stop",
+      "dataType": "Bool",
+      "address": "%I1.3",
+      "frame": "Sim_Input",
+      "member": "st_load.occupied",
+      "input": true
+    },
+    {
+      "key": "robot_1/busy",
+      "name": "robot_1_busy",
+      "stName": "robot_1_busy",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I1.4",
+      "frame": "Sim_Input",
+      "member": "robot_1.busy",
+      "input": true
+    },
+    {
+      "key": "robot_1/holding",
+      "name": "robot_1_holding",
+      "stName": "robot_1_holding",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I1.5",
+      "frame": "Sim_Input",
+      "member": "robot_1.holding",
+      "input": true
+    },
+    {
+      "key": "robot_1/partAtPick",
+      "name": "robot_1_partAtPick",
+      "stName": "robot_1_partAtPick",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I1.6",
+      "frame": "Sim_Input",
+      "member": "robot_1.partAtPick",
+      "input": true
+    },
+    {
+      "key": "robot_1/placeReady",
+      "name": "robot_1_placeReady",
+      "stName": "robot_1_placeReady",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I1.7",
+      "frame": "Sim_Input",
+      "member": "robot_1.placeReady",
+      "input": true
+    },
+    {
+      "key": "robot_1/ready",
+      "name": "robot_1_ready",
+      "stName": "robot_1_ready",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I2.0",
+      "frame": "Sim_Input",
+      "member": "robot_1.ready",
+      "input": true
+    },
+    {
+      "key": "robot_1/atHome",
+      "name": "robot_1_atHome",
+      "stName": "robot_1_atHome",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I2.1",
+      "frame": "Sim_Input",
+      "member": "robot_1.atHome",
+      "input": true
+    },
+    {
+      "key": "robot_1/inPosition",
+      "name": "robot_1_inPosition",
+      "stName": "robot_1_inPosition",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I2.2",
+      "frame": "Sim_Input",
+      "member": "robot_1.inPosition",
+      "input": true
+    },
+    {
+      "key": "robot_1/fault",
+      "name": "robot_1_fault",
+      "stName": "robot_1_fault",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%I2.3",
+      "frame": "Sim_Input",
+      "member": "robot_1.fault",
+      "input": true
+    },
+    {
+      "key": "lift_1/moving",
+      "name": "lift_1_moving",
+      "stName": "lift_1_moving",
+      "table": "Pallet loop",
+      "comment": "Lift",
+      "dataType": "Bool",
+      "address": "%I2.4",
+      "frame": "Sim_Input",
+      "member": "lift_1.moving",
+      "input": true
+    },
+    {
+      "key": "lift_1/atLevel",
+      "name": "lift_1_atLevel",
+      "stName": "lift_1_atLevel",
+      "table": "Pallet loop",
+      "comment": "Lift",
+      "dataType": "Bool",
+      "address": "%I2.5",
+      "frame": "Sim_Input",
+      "member": "lift_1.atLevel",
+      "input": true
+    },
+    {
+      "key": "lift_1/occupied",
+      "name": "lift_1_occupied",
+      "stName": "lift_1_occupied",
+      "table": "Pallet loop",
+      "comment": "Lift",
+      "dataType": "Bool",
+      "address": "%I2.6",
+      "frame": "Sim_Input",
+      "member": "lift_1.occupied",
+      "input": true
+    },
+    {
+      "key": "dws_1/noRead",
+      "name": "dws_1_noRead",
+      "stName": "dws_1_noRead",
+      "table": "Sorting",
+      "comment": "DWS",
+      "dataType": "Bool",
+      "address": "%I2.7",
+      "frame": "Sim_Input",
+      "member": "dws_1.noRead",
+      "input": true
+    },
+    {
+      "key": "dws_1/present",
+      "name": "dws_1_present",
+      "stName": "dws_1_present",
+      "table": "Sorting",
+      "comment": "DWS",
+      "dataType": "Bool",
+      "address": "%I3.0",
+      "frame": "Sim_Input",
+      "member": "dws_1.present",
+      "input": true
+    },
+    {
+      "key": "bcr_1/noRead",
+      "name": "bcr_1_noRead",
+      "stName": "bcr_1_noRead",
+      "table": "Sorting",
+      "comment": "Barcode",
+      "dataType": "Bool",
+      "address": "%I3.1",
+      "frame": "Sim_Input",
+      "member": "bcr_1.noRead",
+      "input": true
+    },
+    {
+      "key": "bcr_1/present",
+      "name": "bcr_1_present",
+      "stName": "bcr_1_present",
+      "table": "Sorting",
+      "comment": "Barcode",
+      "dataType": "Bool",
+      "address": "%I3.2",
+      "frame": "Sim_Input",
+      "member": "bcr_1.present",
+      "input": true
+    },
+    {
+      "key": "rfid_1/noRead",
+      "name": "rfid_1_noRead",
+      "stName": "rfid_1_noRead",
+      "table": "Tote line",
+      "comment": "RFID",
+      "dataType": "Bool",
+      "address": "%I3.3",
+      "frame": "Sim_Input",
+      "member": "rfid_1.noRead",
+      "input": true
+    },
+    {
+      "key": "rfid_1/present",
+      "name": "rfid_1_present",
+      "stName": "rfid_1_present",
+      "table": "Tote line",
+      "comment": "RFID",
+      "dataType": "Bool",
+      "address": "%I3.4",
+      "frame": "Sim_Input",
+      "member": "rfid_1.present",
+      "input": true
+    },
+    {
+      "key": "div_1/active",
+      "name": "div_1_active",
+      "stName": "div_1_active",
+      "table": "Sorting",
+      "comment": "Divert 1",
+      "dataType": "Bool",
+      "address": "%I3.5",
+      "frame": "Sim_Input",
+      "member": "div_1.active",
+      "input": true
+    },
+    {
+      "key": "div_1/present",
+      "name": "div_1_present",
+      "stName": "div_1_present",
+      "table": "Sorting",
+      "comment": "Divert 1",
+      "dataType": "Bool",
+      "address": "%I3.6",
+      "frame": "Sim_Input",
+      "member": "div_1.present",
+      "input": true
+    },
+    {
+      "key": "div_2/active",
+      "name": "div_2_active",
+      "stName": "div_2_active",
+      "table": "Sorting",
+      "comment": "Divert 2",
+      "dataType": "Bool",
+      "address": "%I3.7",
+      "frame": "Sim_Input",
+      "member": "div_2.active",
+      "input": true
+    },
+    {
+      "key": "div_2/present",
+      "name": "div_2_present",
+      "stName": "div_2_present",
+      "table": "Sorting",
+      "comment": "Divert 2",
+      "dataType": "Bool",
+      "address": "%I4.0",
+      "frame": "Sim_Input",
+      "member": "div_2.present",
+      "input": true
+    },
+    {
+      "key": "div_3/active",
+      "name": "div_3_active",
+      "stName": "div_3_active",
+      "table": "Sorting",
+      "comment": "Divert 3",
+      "dataType": "Bool",
+      "address": "%I4.1",
+      "frame": "Sim_Input",
+      "member": "div_3.active",
+      "input": true
+    },
+    {
+      "key": "div_3/present",
+      "name": "div_3_present",
+      "stName": "div_3_present",
+      "table": "Sorting",
+      "comment": "Divert 3",
+      "dataType": "Bool",
+      "address": "%I4.2",
+      "frame": "Sim_Input",
+      "member": "div_3.present",
+      "input": true
+    },
+    {
+      "key": "tt_1/turning",
+      "name": "tt_1_turning",
+      "stName": "tt_1_turning",
+      "table": "Sorting",
+      "comment": "Turntable",
+      "dataType": "Bool",
+      "address": "%I4.3",
+      "frame": "Sim_Input",
+      "member": "tt_1.turning",
+      "input": true
+    },
+    {
+      "key": "tt_1/inPosition",
+      "name": "tt_1_inPosition",
+      "stName": "tt_1_inPosition",
+      "table": "Sorting",
+      "comment": "Turntable",
+      "dataType": "Bool",
+      "address": "%I4.4",
+      "frame": "Sim_Input",
+      "member": "tt_1.inPosition",
+      "input": true
+    },
+    {
+      "key": "tt_1/occupied",
+      "name": "tt_1_occupied",
+      "stName": "tt_1_occupied",
+      "table": "Sorting",
+      "comment": "Turntable",
+      "dataType": "Bool",
+      "address": "%I4.5",
+      "frame": "Sim_Input",
+      "member": "tt_1.occupied",
+      "input": true
+    },
+    {
+      "key": "rat_se/present",
+      "name": "rat_se_present",
+      "stName": "rat_se_present",
+      "table": "Pallet loop",
+      "comment": "Transfer SE",
+      "dataType": "Bool",
+      "address": "%I4.6",
+      "frame": "Sim_Input",
+      "member": "rat_se.present",
+      "input": true
+    },
+    {
+      "key": "rat_se/centered",
+      "name": "rat_se_centered",
+      "stName": "rat_se_centered",
+      "table": "Pallet loop",
+      "comment": "Transfer SE",
+      "dataType": "Bool",
+      "address": "%I4.7",
+      "frame": "Sim_Input",
+      "member": "rat_se.centered",
+      "input": true
+    },
+    {
+      "key": "rat_se/up",
+      "name": "rat_se_up",
+      "stName": "rat_se_up",
+      "table": "Pallet loop",
+      "comment": "Transfer SE",
+      "dataType": "Bool",
+      "address": "%I5.0",
+      "frame": "Sim_Input",
+      "member": "rat_se.up",
+      "input": true
+    },
+    {
+      "key": "rat_ne/present",
+      "name": "rat_ne_present",
+      "stName": "rat_ne_present",
+      "table": "Pallet loop",
+      "comment": "Transfer NE",
+      "dataType": "Bool",
+      "address": "%I5.1",
+      "frame": "Sim_Input",
+      "member": "rat_ne.present",
+      "input": true
+    },
+    {
+      "key": "rat_ne/centered",
+      "name": "rat_ne_centered",
+      "stName": "rat_ne_centered",
+      "table": "Pallet loop",
+      "comment": "Transfer NE",
+      "dataType": "Bool",
+      "address": "%I5.2",
+      "frame": "Sim_Input",
+      "member": "rat_ne.centered",
+      "input": true
+    },
+    {
+      "key": "rat_ne/up",
+      "name": "rat_ne_up",
+      "stName": "rat_ne_up",
+      "table": "Pallet loop",
+      "comment": "Transfer NE",
+      "dataType": "Bool",
+      "address": "%I5.3",
+      "frame": "Sim_Input",
+      "member": "rat_ne.up",
+      "input": true
+    },
+    {
+      "key": "rat_nw/present",
+      "name": "rat_nw_present",
+      "stName": "rat_nw_present",
+      "table": "Pallet loop",
+      "comment": "Transfer NW",
+      "dataType": "Bool",
+      "address": "%I5.4",
+      "frame": "Sim_Input",
+      "member": "rat_nw.present",
+      "input": true
+    },
+    {
+      "key": "rat_nw/centered",
+      "name": "rat_nw_centered",
+      "stName": "rat_nw_centered",
+      "table": "Pallet loop",
+      "comment": "Transfer NW",
+      "dataType": "Bool",
+      "address": "%I5.5",
+      "frame": "Sim_Input",
+      "member": "rat_nw.centered",
+      "input": true
+    },
+    {
+      "key": "rat_nw/up",
+      "name": "rat_nw_up",
+      "stName": "rat_nw_up",
+      "table": "Pallet loop",
+      "comment": "Transfer NW",
+      "dataType": "Bool",
+      "address": "%I5.6",
+      "frame": "Sim_Input",
+      "member": "rat_nw.up",
+      "input": true
+    },
+    {
+      "key": "rat_sw/present",
+      "name": "rat_sw_present",
+      "stName": "rat_sw_present",
+      "table": "Pallet loop",
+      "comment": "Transfer SW",
+      "dataType": "Bool",
+      "address": "%I5.7",
+      "frame": "Sim_Input",
+      "member": "rat_sw.present",
+      "input": true
+    },
+    {
+      "key": "rat_sw/centered",
+      "name": "rat_sw_centered",
+      "stName": "rat_sw_centered",
+      "table": "Pallet loop",
+      "comment": "Transfer SW",
+      "dataType": "Bool",
+      "address": "%I6.0",
+      "frame": "Sim_Input",
+      "member": "rat_sw.centered",
+      "input": true
+    },
+    {
+      "key": "rat_sw/up",
+      "name": "rat_sw_up",
+      "stName": "rat_sw_up",
+      "table": "Pallet loop",
+      "comment": "Transfer SW",
+      "dataType": "Bool",
+      "address": "%I6.1",
+      "frame": "Sim_Input",
+      "member": "rat_sw.up",
+      "input": true
+    },
+    {
+      "key": "acc/full",
+      "name": "acc_full",
+      "stName": "acc_full",
+      "table": "Sorting",
+      "comment": "Accumulation",
+      "dataType": "Bool",
+      "address": "%I6.2",
+      "frame": "Sim_Input",
+      "member": "acc.full",
+      "input": true
+    },
+    {
+      "key": "door_1/closed",
+      "name": "door_1_closed",
+      "stName": "door_1_closed",
+      "table": "Sorting",
+      "comment": "Guard door",
+      "dataType": "Bool",
+      "address": "%I6.3",
+      "frame": "Sim_Input",
+      "member": "door_1.closed",
+      "input": true
+    },
+    {
+      "key": "door_1/locked",
+      "name": "door_1_locked",
+      "stName": "door_1_locked",
+      "table": "Sorting",
+      "comment": "Guard door",
+      "dataType": "Bool",
+      "address": "%I6.4",
+      "frame": "Sim_Input",
+      "member": "door_1.locked",
+      "input": true
+    },
+    {
+      "key": "safety_1/ok",
+      "name": "safety_1_ok",
+      "stName": "safety_1_ok",
+      "table": "Sorting",
+      "comment": "Safety relay",
+      "dataType": "Bool",
+      "address": "%I6.5",
+      "frame": "Sim_Input",
+      "member": "safety_1.ok",
+      "input": true
+    },
+    {
+      "key": "safety_1/tripped",
+      "name": "safety_1_tripped",
+      "stName": "safety_1_tripped",
+      "table": "Sorting",
+      "comment": "Safety relay",
+      "dataType": "Bool",
+      "address": "%I6.6",
+      "frame": "Sim_Input",
+      "member": "safety_1.tripped",
+      "input": true
+    },
+    {
+      "key": "chute_1/full",
+      "name": "chute_1_full",
+      "stName": "chute_1_full",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%I6.7",
+      "frame": "Sim_Input",
+      "member": "chute_1.full",
+      "input": true
+    },
+    {
+      "key": "chute_2/full",
+      "name": "chute_2_full",
+      "stName": "chute_2_full",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%I7.0",
+      "frame": "Sim_Input",
+      "member": "chute_2.full",
+      "input": true
+    },
+    {
+      "key": "chute_3/full",
+      "name": "chute_3_full",
+      "stName": "chute_3_full",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%I7.1",
+      "frame": "Sim_Input",
+      "member": "chute_3.full",
+      "input": true
+    },
+    {
+      "key": "banner_1/sensor_states",
+      "name": "banner_1",
+      "stName": "banner_1",
+      "table": "Sorting",
+      "comment": "Profile banner",
+      "dataType": "Array[0..15] of Bool",
+      "address": "%I8.0..%I9.7",
+      "frame": "Sim_Input",
+      "member": "banner_1",
+      "input": true
+    },
+    {
+      "key": "curtain_1/sensor_states",
+      "name": "curtain_1",
+      "stName": "curtain_1",
+      "table": "Sorting",
+      "comment": "Light curtain",
+      "dataType": "Array[0..23] of Bool",
+      "address": "%I10.0..%I12.7",
+      "frame": "Sim_Input",
+      "member": "curtain_1",
+      "input": true
+    },
+    {
+      "key": "robot_1/cycles",
+      "name": "robot_1_cycles",
+      "stName": "robot_1_cycles",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "UInt",
+      "address": "%IW13",
+      "frame": "Sim_Input",
+      "member": "robot_1.cycles",
+      "input": true
+    },
+    {
+      "key": "robot_1/faultCode",
+      "name": "robot_1_faultCode",
+      "stName": "robot_1_faultCode",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Byte",
+      "address": "%IB15",
+      "frame": "Sim_Input",
+      "member": "robot_1.faultCode",
+      "input": true
+    },
+    {
+      "key": "robot_1/j1",
+      "name": "robot_1_j1",
+      "stName": "robot_1_j1",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%ID16",
+      "frame": "Sim_Input",
+      "member": "robot_1.j1",
+      "input": true
+    },
+    {
+      "key": "robot_1/j2",
+      "name": "robot_1_j2",
+      "stName": "robot_1_j2",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%ID20",
+      "frame": "Sim_Input",
+      "member": "robot_1.j2",
+      "input": true
+    },
+    {
+      "key": "robot_1/j3",
+      "name": "robot_1_j3",
+      "stName": "robot_1_j3",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%ID24",
+      "frame": "Sim_Input",
+      "member": "robot_1.j3",
+      "input": true
+    },
+    {
+      "key": "robot_1/j4",
+      "name": "robot_1_j4",
+      "stName": "robot_1_j4",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%ID28",
+      "frame": "Sim_Input",
+      "member": "robot_1.j4",
+      "input": true
+    },
+    {
+      "key": "robot_1/j5",
+      "name": "robot_1_j5",
+      "stName": "robot_1_j5",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%ID32",
+      "frame": "Sim_Input",
+      "member": "robot_1.j5",
+      "input": true
+    },
+    {
+      "key": "robot_1/j6",
+      "name": "robot_1_j6",
+      "stName": "robot_1_j6",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%ID36",
+      "frame": "Sim_Input",
+      "member": "robot_1.j6",
+      "input": true
+    },
+    {
+      "key": "robot_1/tcpX",
+      "name": "robot_1_tcpX",
+      "stName": "robot_1_tcpX",
+      "table": "Pallet loop",
+      "comment": "Robot [m]",
+      "dataType": "Real",
+      "address": "%ID40",
+      "frame": "Sim_Input",
+      "member": "robot_1.tcpX",
+      "input": true
+    },
+    {
+      "key": "robot_1/tcpY",
+      "name": "robot_1_tcpY",
+      "stName": "robot_1_tcpY",
+      "table": "Pallet loop",
+      "comment": "Robot [m]",
+      "dataType": "Real",
+      "address": "%ID44",
+      "frame": "Sim_Input",
+      "member": "robot_1.tcpY",
+      "input": true
+    },
+    {
+      "key": "robot_1/tcpZ",
+      "name": "robot_1_tcpZ",
+      "stName": "robot_1_tcpZ",
+      "table": "Pallet loop",
+      "comment": "Robot [m]",
+      "dataType": "Real",
+      "address": "%ID48",
+      "frame": "Sim_Input",
+      "member": "robot_1.tcpZ",
+      "input": true
+    },
+    {
+      "key": "lift_1/level",
+      "name": "lift_1_level",
+      "stName": "lift_1_level",
+      "table": "Pallet loop",
+      "comment": "Lift",
+      "dataType": "Byte",
+      "address": "%IB52",
+      "frame": "Sim_Input",
+      "member": "lift_1.level",
+      "input": true
+    },
+    {
+      "key": "dws_1/code",
+      "name": "dws_1_code",
+      "stName": "dws_1_code",
+      "table": "Sorting",
+      "comment": "DWS",
+      "dataType": "UDInt",
+      "address": "%ID53",
+      "frame": "Sim_Input",
+      "member": "dws_1.code",
+      "input": true
+    },
+    {
+      "key": "dws_1/destination",
+      "name": "dws_1_destination",
+      "stName": "dws_1_destination",
+      "table": "Sorting",
+      "comment": "DWS",
+      "dataType": "Byte",
+      "address": "%IB57",
+      "frame": "Sim_Input",
+      "member": "dws_1.destination",
+      "input": true
+    },
+    {
+      "key": "dws_1/readCount",
+      "name": "dws_1_readCount",
+      "stName": "dws_1_readCount",
+      "table": "Sorting",
+      "comment": "DWS",
+      "dataType": "UInt",
+      "address": "%IW58",
+      "frame": "Sim_Input",
+      "member": "dws_1.readCount",
+      "input": true
+    },
+    {
+      "key": "dws_1/weight",
+      "name": "dws_1_weight",
+      "stName": "dws_1_weight",
+      "table": "Sorting",
+      "comment": "DWS [kg]",
+      "dataType": "Real",
+      "address": "%ID60",
+      "frame": "Sim_Input",
+      "member": "dws_1.weight",
+      "input": true
+    },
+    {
+      "key": "dws_1/measuredLength",
+      "name": "dws_1_measuredLength",
+      "stName": "dws_1_measuredLength",
+      "table": "Sorting",
+      "comment": "DWS [m]",
+      "dataType": "Real",
+      "address": "%ID64",
+      "frame": "Sim_Input",
+      "member": "dws_1.measuredLength",
+      "input": true
+    },
+    {
+      "key": "dws_1/measuredWidth",
+      "name": "dws_1_measuredWidth",
+      "stName": "dws_1_measuredWidth",
+      "table": "Sorting",
+      "comment": "DWS [m]",
+      "dataType": "Real",
+      "address": "%ID68",
+      "frame": "Sim_Input",
+      "member": "dws_1.measuredWidth",
+      "input": true
+    },
+    {
+      "key": "dws_1/measuredHeight",
+      "name": "dws_1_measuredHeight",
+      "stName": "dws_1_measuredHeight",
+      "table": "Sorting",
+      "comment": "DWS [m]",
+      "dataType": "Real",
+      "address": "%ID72",
+      "frame": "Sim_Input",
+      "member": "dws_1.measuredHeight",
+      "input": true
+    },
+    {
+      "key": "bcr_1/code",
+      "name": "bcr_1_code",
+      "stName": "bcr_1_code",
+      "table": "Sorting",
+      "comment": "Barcode",
+      "dataType": "UDInt",
+      "address": "%ID76",
+      "frame": "Sim_Input",
+      "member": "bcr_1.code",
+      "input": true
+    },
+    {
+      "key": "bcr_1/destination",
+      "name": "bcr_1_destination",
+      "stName": "bcr_1_destination",
+      "table": "Sorting",
+      "comment": "Barcode",
+      "dataType": "Byte",
+      "address": "%IB80",
+      "frame": "Sim_Input",
+      "member": "bcr_1.destination",
+      "input": true
+    },
+    {
+      "key": "bcr_1/readCount",
+      "name": "bcr_1_readCount",
+      "stName": "bcr_1_readCount",
+      "table": "Sorting",
+      "comment": "Barcode",
+      "dataType": "UInt",
+      "address": "%IW81",
+      "frame": "Sim_Input",
+      "member": "bcr_1.readCount",
+      "input": true
+    },
+    {
+      "key": "bcr_1/weight",
+      "name": "bcr_1_weight",
+      "stName": "bcr_1_weight",
+      "table": "Sorting",
+      "comment": "Barcode [kg]",
+      "dataType": "Real",
+      "address": "%ID83",
+      "frame": "Sim_Input",
+      "member": "bcr_1.weight",
+      "input": true
+    },
+    {
+      "key": "bcr_1/measuredLength",
+      "name": "bcr_1_measuredLength",
+      "stName": "bcr_1_measuredLength",
+      "table": "Sorting",
+      "comment": "Barcode [m]",
+      "dataType": "Real",
+      "address": "%ID87",
+      "frame": "Sim_Input",
+      "member": "bcr_1.measuredLength",
+      "input": true
+    },
+    {
+      "key": "bcr_1/measuredWidth",
+      "name": "bcr_1_measuredWidth",
+      "stName": "bcr_1_measuredWidth",
+      "table": "Sorting",
+      "comment": "Barcode [m]",
+      "dataType": "Real",
+      "address": "%ID91",
+      "frame": "Sim_Input",
+      "member": "bcr_1.measuredWidth",
+      "input": true
+    },
+    {
+      "key": "bcr_1/measuredHeight",
+      "name": "bcr_1_measuredHeight",
+      "stName": "bcr_1_measuredHeight",
+      "table": "Sorting",
+      "comment": "Barcode [m]",
+      "dataType": "Real",
+      "address": "%ID95",
+      "frame": "Sim_Input",
+      "member": "bcr_1.measuredHeight",
+      "input": true
+    },
+    {
+      "key": "rfid_1/code",
+      "name": "rfid_1_code",
+      "stName": "rfid_1_code",
+      "table": "Tote line",
+      "comment": "RFID",
+      "dataType": "UDInt",
+      "address": "%ID99",
+      "frame": "Sim_Input",
+      "member": "rfid_1.code",
+      "input": true
+    },
+    {
+      "key": "rfid_1/destination",
+      "name": "rfid_1_destination",
+      "stName": "rfid_1_destination",
+      "table": "Tote line",
+      "comment": "RFID",
+      "dataType": "Byte",
+      "address": "%IB103",
+      "frame": "Sim_Input",
+      "member": "rfid_1.destination",
+      "input": true
+    },
+    {
+      "key": "rfid_1/readCount",
+      "name": "rfid_1_readCount",
+      "stName": "rfid_1_readCount",
+      "table": "Tote line",
+      "comment": "RFID",
+      "dataType": "UInt",
+      "address": "%IW104",
+      "frame": "Sim_Input",
+      "member": "rfid_1.readCount",
+      "input": true
+    },
+    {
+      "key": "rfid_1/weight",
+      "name": "rfid_1_weight",
+      "stName": "rfid_1_weight",
+      "table": "Tote line",
+      "comment": "RFID [kg]",
+      "dataType": "Real",
+      "address": "%ID106",
+      "frame": "Sim_Input",
+      "member": "rfid_1.weight",
+      "input": true
+    },
+    {
+      "key": "rfid_1/measuredLength",
+      "name": "rfid_1_measuredLength",
+      "stName": "rfid_1_measuredLength",
+      "table": "Tote line",
+      "comment": "RFID [m]",
+      "dataType": "Real",
+      "address": "%ID110",
+      "frame": "Sim_Input",
+      "member": "rfid_1.measuredLength",
+      "input": true
+    },
+    {
+      "key": "rfid_1/measuredWidth",
+      "name": "rfid_1_measuredWidth",
+      "stName": "rfid_1_measuredWidth",
+      "table": "Tote line",
+      "comment": "RFID [m]",
+      "dataType": "Real",
+      "address": "%ID114",
+      "frame": "Sim_Input",
+      "member": "rfid_1.measuredWidth",
+      "input": true
+    },
+    {
+      "key": "rfid_1/measuredHeight",
+      "name": "rfid_1_measuredHeight",
+      "stName": "rfid_1_measuredHeight",
+      "table": "Tote line",
+      "comment": "RFID [m]",
+      "dataType": "Real",
+      "address": "%ID118",
+      "frame": "Sim_Input",
+      "member": "rfid_1.measuredHeight",
+      "input": true
+    },
+    {
+      "key": "div_1/presentCode",
+      "name": "div_1_presentCode",
+      "stName": "div_1_presentCode",
+      "table": "Sorting",
+      "comment": "Divert 1",
+      "dataType": "UDInt",
+      "address": "%ID122",
+      "frame": "Sim_Input",
+      "member": "div_1.presentCode",
+      "input": true
+    },
+    {
+      "key": "div_1/diverted",
+      "name": "div_1_diverted",
+      "stName": "div_1_diverted",
+      "table": "Sorting",
+      "comment": "Divert 1",
+      "dataType": "UInt",
+      "address": "%IW126",
+      "frame": "Sim_Input",
+      "member": "div_1.diverted",
+      "input": true
+    },
+    {
+      "key": "div_2/presentCode",
+      "name": "div_2_presentCode",
+      "stName": "div_2_presentCode",
+      "table": "Sorting",
+      "comment": "Divert 2",
+      "dataType": "UDInt",
+      "address": "%ID128",
+      "frame": "Sim_Input",
+      "member": "div_2.presentCode",
+      "input": true
+    },
+    {
+      "key": "div_2/diverted",
+      "name": "div_2_diverted",
+      "stName": "div_2_diverted",
+      "table": "Sorting",
+      "comment": "Divert 2",
+      "dataType": "UInt",
+      "address": "%IW132",
+      "frame": "Sim_Input",
+      "member": "div_2.diverted",
+      "input": true
+    },
+    {
+      "key": "div_3/presentCode",
+      "name": "div_3_presentCode",
+      "stName": "div_3_presentCode",
+      "table": "Sorting",
+      "comment": "Divert 3",
+      "dataType": "UDInt",
+      "address": "%ID134",
+      "frame": "Sim_Input",
+      "member": "div_3.presentCode",
+      "input": true
+    },
+    {
+      "key": "div_3/diverted",
+      "name": "div_3_diverted",
+      "stName": "div_3_diverted",
+      "table": "Sorting",
+      "comment": "Divert 3",
+      "dataType": "UInt",
+      "address": "%IW138",
+      "frame": "Sim_Input",
+      "member": "div_3.diverted",
+      "input": true
+    },
+    {
+      "key": "tt_1/index",
+      "name": "tt_1_index",
+      "stName": "tt_1_index",
+      "table": "Sorting",
+      "comment": "Turntable",
+      "dataType": "Byte",
+      "address": "%IB140",
+      "frame": "Sim_Input",
+      "member": "tt_1.index",
+      "input": true
+    },
+    {
+      "key": "rat_se/transferred",
+      "name": "rat_se_transferred",
+      "stName": "rat_se_transferred",
+      "table": "Pallet loop",
+      "comment": "Transfer SE",
+      "dataType": "UInt",
+      "address": "%IW141",
+      "frame": "Sim_Input",
+      "member": "rat_se.transferred",
+      "input": true
+    },
+    {
+      "key": "rat_ne/transferred",
+      "name": "rat_ne_transferred",
+      "stName": "rat_ne_transferred",
+      "table": "Pallet loop",
+      "comment": "Transfer NE",
+      "dataType": "UInt",
+      "address": "%IW143",
+      "frame": "Sim_Input",
+      "member": "rat_ne.transferred",
+      "input": true
+    },
+    {
+      "key": "rat_nw/transferred",
+      "name": "rat_nw_transferred",
+      "stName": "rat_nw_transferred",
+      "table": "Pallet loop",
+      "comment": "Transfer NW",
+      "dataType": "UInt",
+      "address": "%IW145",
+      "frame": "Sim_Input",
+      "member": "rat_nw.transferred",
+      "input": true
+    },
+    {
+      "key": "rat_sw/transferred",
+      "name": "rat_sw_transferred",
+      "stName": "rat_sw_transferred",
+      "table": "Pallet loop",
+      "comment": "Transfer SW",
+      "dataType": "UInt",
+      "address": "%IW147",
+      "frame": "Sim_Input",
+      "member": "rat_sw.transferred",
+      "input": true
+    },
+    {
+      "key": "acc/zones",
+      "name": "acc_zones",
+      "stName": "acc_zones",
+      "table": "Sorting",
+      "comment": "Accumulation",
+      "dataType": "UInt",
+      "address": "%IW149",
+      "frame": "Sim_Input",
+      "member": "acc.zones",
+      "input": true
+    },
+    {
+      "key": "chute_1/count",
+      "name": "chute_1_count",
+      "stName": "chute_1_count",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "UInt",
+      "address": "%IW151",
+      "frame": "Sim_Input",
+      "member": "chute_1.count",
+      "input": true
+    },
+    {
+      "key": "chute_2/count",
+      "name": "chute_2_count",
+      "stName": "chute_2_count",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "UInt",
+      "address": "%IW153",
+      "frame": "Sim_Input",
+      "member": "chute_2.count",
+      "input": true
+    },
+    {
+      "key": "chute_3/count",
+      "name": "chute_3_count",
+      "stName": "chute_3_count",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "UInt",
+      "address": "%IW155",
+      "frame": "Sim_Input",
+      "member": "chute_3.count",
+      "input": true
+    },
+    {
+      "key": "clock/nanoseconds",
+      "name": "clock",
+      "stName": "clock",
+      "table": "System",
+      "comment": "Simulator PC clock, wall time [ns]",
+      "dataType": "LInt",
+      "address": "%IB157..%IB164",
+      "frame": "Sim_Input",
+      "member": "clock",
+      "input": true
+    },
+    {
+      "key": "op_panel_run/isOn",
+      "name": "op_panel_run",
+      "stName": "op_panel_run",
+      "table": "Operator panel",
+      "comment": "RUN",
+      "dataType": "Bool",
+      "address": "%Q0.0",
+      "frame": "Sim_Output",
+      "member": "op_panel_run",
+      "input": false
+    },
+    {
+      "key": "op_panel_fault/isOn",
+      "name": "op_panel_fault",
+      "stName": "op_panel_fault",
+      "table": "Operator panel",
+      "comment": "FAULT",
+      "dataType": "Bool",
+      "address": "%Q0.1",
+      "frame": "Sim_Output",
+      "member": "op_panel_fault",
+      "input": false
+    },
+    {
+      "key": "op_panel_horn/isOn",
+      "name": "op_panel_horn",
+      "stName": "op_panel_horn",
+      "table": "Operator panel",
+      "comment": "HORN",
+      "dataType": "Bool",
+      "address": "%Q0.2",
+      "frame": "Sim_Output",
+      "member": "op_panel_horn",
+      "input": false
+    },
+    {
+      "key": "infeed/run",
+      "name": "infeed_run",
+      "stName": "infeed_run",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q0.3",
+      "frame": "Sim_Output",
+      "member": "infeed.run",
+      "input": false
+    },
+    {
+      "key": "infeed/reverse",
+      "name": "infeed_reverse",
+      "stName": "infeed_reverse",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q0.4",
+      "frame": "Sim_Output",
+      "member": "infeed.reverse",
+      "input": false
+    },
+    {
+      "key": "sorter/run",
+      "name": "sorter_run",
+      "stName": "sorter_run",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q0.5",
+      "frame": "Sim_Output",
+      "member": "sorter.run",
+      "input": false
+    },
+    {
+      "key": "sorter/reverse",
+      "name": "sorter_reverse",
+      "stName": "sorter_reverse",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q0.6",
+      "frame": "Sim_Output",
+      "member": "sorter.reverse",
+      "input": false
+    },
+    {
+      "key": "st_feed/release",
+      "name": "st_feed_release",
+      "stName": "st_feed_release",
+      "table": "Pallet loop",
+      "comment": "Feed stop",
+      "dataType": "Bool",
+      "address": "%Q0.7",
+      "frame": "Sim_Output",
+      "member": "st_feed.release",
+      "input": false
+    },
+    {
+      "key": "st_load/release",
+      "name": "st_load_release",
+      "stName": "st_load_release",
+      "table": "Pallet loop",
+      "comment": "Load stop",
+      "dataType": "Bool",
+      "address": "%Q1.0",
+      "frame": "Sim_Output",
+      "member": "st_load.release",
+      "input": false
+    },
+    {
+      "key": "robot_1/start",
+      "name": "robot_1_start",
+      "stName": "robot_1_start",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%Q1.1",
+      "frame": "Sim_Output",
+      "member": "robot_1.start",
+      "input": false
+    },
+    {
+      "key": "robot_1/enable",
+      "name": "robot_1_enable",
+      "stName": "robot_1_enable",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%Q1.2",
+      "frame": "Sim_Output",
+      "member": "robot_1.enable",
+      "input": false
+    },
+    {
+      "key": "robot_1/hold",
+      "name": "robot_1_hold",
+      "stName": "robot_1_hold",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%Q1.3",
+      "frame": "Sim_Output",
+      "member": "robot_1.hold",
+      "input": false
+    },
+    {
+      "key": "robot_1/faultReset",
+      "name": "robot_1_faultReset",
+      "stName": "robot_1_faultReset",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%Q1.4",
+      "frame": "Sim_Output",
+      "member": "robot_1.faultReset",
+      "input": false
+    },
+    {
+      "key": "robot_1/gripperClose",
+      "name": "robot_1_gripperClose",
+      "stName": "robot_1_gripperClose",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Bool",
+      "address": "%Q1.5",
+      "frame": "Sim_Output",
+      "member": "robot_1.gripperClose",
+      "input": false
+    },
+    {
+      "key": "div_1/divert",
+      "name": "div_1_divert",
+      "stName": "div_1_divert",
+      "table": "Sorting",
+      "comment": "Divert 1",
+      "dataType": "Bool",
+      "address": "%Q1.6",
+      "frame": "Sim_Output",
+      "member": "div_1.divert",
+      "input": false
+    },
+    {
+      "key": "div_2/divert",
+      "name": "div_2_divert",
+      "stName": "div_2_divert",
+      "table": "Sorting",
+      "comment": "Divert 2",
+      "dataType": "Bool",
+      "address": "%Q1.7",
+      "frame": "Sim_Output",
+      "member": "div_2.divert",
+      "input": false
+    },
+    {
+      "key": "div_3/divert",
+      "name": "div_3_divert",
+      "stName": "div_3_divert",
+      "table": "Sorting",
+      "comment": "Divert 3",
+      "dataType": "Bool",
+      "address": "%Q2.0",
+      "frame": "Sim_Output",
+      "member": "div_3.divert",
+      "input": false
+    },
+    {
+      "key": "rat_se/transfer",
+      "name": "rat_se_transfer",
+      "stName": "rat_se_transfer",
+      "table": "Pallet loop",
+      "comment": "Transfer SE",
+      "dataType": "Bool",
+      "address": "%Q2.1",
+      "frame": "Sim_Output",
+      "member": "rat_se.transfer",
+      "input": false
+    },
+    {
+      "key": "rat_ne/transfer",
+      "name": "rat_ne_transfer",
+      "stName": "rat_ne_transfer",
+      "table": "Pallet loop",
+      "comment": "Transfer NE",
+      "dataType": "Bool",
+      "address": "%Q2.2",
+      "frame": "Sim_Output",
+      "member": "rat_ne.transfer",
+      "input": false
+    },
+    {
+      "key": "rat_nw/transfer",
+      "name": "rat_nw_transfer",
+      "stName": "rat_nw_transfer",
+      "table": "Pallet loop",
+      "comment": "Transfer NW",
+      "dataType": "Bool",
+      "address": "%Q2.3",
+      "frame": "Sim_Output",
+      "member": "rat_nw.transfer",
+      "input": false
+    },
+    {
+      "key": "rat_sw/transfer",
+      "name": "rat_sw_transfer",
+      "stName": "rat_sw_transfer",
+      "table": "Pallet loop",
+      "comment": "Transfer SW",
+      "dataType": "Bool",
+      "address": "%Q2.4",
+      "frame": "Sim_Output",
+      "member": "rat_sw.transfer",
+      "input": false
+    },
+    {
+      "key": "acc/release",
+      "name": "acc_release",
+      "stName": "acc_release",
+      "table": "Sorting",
+      "comment": "Accumulation",
+      "dataType": "Bool",
+      "address": "%Q2.5",
+      "frame": "Sim_Output",
+      "member": "acc.release",
+      "input": false
+    },
+    {
+      "key": "door_1/lock",
+      "name": "door_1_lock",
+      "stName": "door_1_lock",
+      "table": "Sorting",
+      "comment": "Guard door",
+      "dataType": "Bool",
+      "address": "%Q2.6",
+      "frame": "Sim_Output",
+      "member": "door_1.lock",
+      "input": false
+    },
+    {
+      "key": "safety_1/reset",
+      "name": "safety_1_reset",
+      "stName": "safety_1_reset",
+      "table": "Sorting",
+      "comment": "Safety relay",
+      "dataType": "Bool",
+      "address": "%Q2.7",
+      "frame": "Sim_Output",
+      "member": "safety_1.reset",
+      "input": false
+    },
+    {
+      "key": "chute_1/empty",
+      "name": "chute_1_empty",
+      "stName": "chute_1_empty",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q3.0",
+      "frame": "Sim_Output",
+      "member": "chute_1.empty",
+      "input": false
+    },
+    {
+      "key": "chute_2/empty",
+      "name": "chute_2_empty",
+      "stName": "chute_2_empty",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q3.1",
+      "frame": "Sim_Output",
+      "member": "chute_2.empty",
+      "input": false
+    },
+    {
+      "key": "chute_3/empty",
+      "name": "chute_3_empty",
+      "stName": "chute_3_empty",
+      "table": "Sorting",
+      "comment": "",
+      "dataType": "Bool",
+      "address": "%Q3.2",
+      "frame": "Sim_Output",
+      "member": "chute_3.empty",
+      "input": false
+    },
+    {
+      "key": "loop_s/speed",
+      "name": "loop_s_speed",
+      "stName": "loop_s_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD4",
+      "frame": "Sim_Output",
+      "member": "loop_s.speed",
+      "input": false
+    },
+    {
+      "key": "loop_s/directionAngle",
+      "name": "loop_s_directionAngle",
+      "stName": "loop_s_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD8",
+      "frame": "Sim_Output",
+      "member": "loop_s.directionAngle",
+      "input": false
+    },
+    {
+      "key": "loop_e/speed",
+      "name": "loop_e_speed",
+      "stName": "loop_e_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD12",
+      "frame": "Sim_Output",
+      "member": "loop_e.speed",
+      "input": false
+    },
+    {
+      "key": "loop_e/directionAngle",
+      "name": "loop_e_directionAngle",
+      "stName": "loop_e_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD16",
+      "frame": "Sim_Output",
+      "member": "loop_e.directionAngle",
+      "input": false
+    },
+    {
+      "key": "loop_n/speed",
+      "name": "loop_n_speed",
+      "stName": "loop_n_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD20",
+      "frame": "Sim_Output",
+      "member": "loop_n.speed",
+      "input": false
+    },
+    {
+      "key": "loop_n/directionAngle",
+      "name": "loop_n_directionAngle",
+      "stName": "loop_n_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD24",
+      "frame": "Sim_Output",
+      "member": "loop_n.directionAngle",
+      "input": false
+    },
+    {
+      "key": "loop_w/speed",
+      "name": "loop_w_speed",
+      "stName": "loop_w_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD28",
+      "frame": "Sim_Output",
+      "member": "loop_w.speed",
+      "input": false
+    },
+    {
+      "key": "loop_w/directionAngle",
+      "name": "loop_w_directionAngle",
+      "stName": "loop_w_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD32",
+      "frame": "Sim_Output",
+      "member": "loop_w.directionAngle",
+      "input": false
+    },
+    {
+      "key": "feed/speed",
+      "name": "feed_speed",
+      "stName": "feed_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD36",
+      "frame": "Sim_Output",
+      "member": "feed.speed",
+      "input": false
+    },
+    {
+      "key": "feed/directionAngle",
+      "name": "feed_directionAngle",
+      "stName": "feed_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD40",
+      "frame": "Sim_Output",
+      "member": "feed.directionAngle",
+      "input": false
+    },
+    {
+      "key": "low/speed",
+      "name": "low_speed",
+      "stName": "low_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD44",
+      "frame": "Sim_Output",
+      "member": "low.speed",
+      "input": false
+    },
+    {
+      "key": "low/directionAngle",
+      "name": "low_directionAngle",
+      "stName": "low_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD48",
+      "frame": "Sim_Output",
+      "member": "low.directionAngle",
+      "input": false
+    },
+    {
+      "key": "lift/speed",
+      "name": "lift_speed",
+      "stName": "lift_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD52",
+      "frame": "Sim_Output",
+      "member": "lift.speed",
+      "input": false
+    },
+    {
+      "key": "lift/directionAngle",
+      "name": "lift_directionAngle",
+      "stName": "lift_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD56",
+      "frame": "Sim_Output",
+      "member": "lift.directionAngle",
+      "input": false
+    },
+    {
+      "key": "high/speed",
+      "name": "high_speed",
+      "stName": "high_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD60",
+      "frame": "Sim_Output",
+      "member": "high.speed",
+      "input": false
+    },
+    {
+      "key": "high/directionAngle",
+      "name": "high_directionAngle",
+      "stName": "high_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD64",
+      "frame": "Sim_Output",
+      "member": "high.directionAngle",
+      "input": false
+    },
+    {
+      "key": "under/speed",
+      "name": "under_speed",
+      "stName": "under_speed",
+      "table": "Pallet loop",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD68",
+      "frame": "Sim_Output",
+      "member": "under.speed",
+      "input": false
+    },
+    {
+      "key": "under/directionAngle",
+      "name": "under_directionAngle",
+      "stName": "under_directionAngle",
+      "table": "Pallet loop",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD72",
+      "frame": "Sim_Output",
+      "member": "under.directionAngle",
+      "input": false
+    },
+    {
+      "key": "infeed/frequency",
+      "name": "infeed_frequency",
+      "stName": "infeed_frequency",
+      "table": "Sorting",
+      "comment": "[Hz]",
+      "dataType": "Real",
+      "address": "%QD76",
+      "frame": "Sim_Output",
+      "member": "infeed.frequency",
+      "input": false
+    },
+    {
+      "key": "acc_1/speed",
+      "name": "acc_1_speed",
+      "stName": "acc_1_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD80",
+      "frame": "Sim_Output",
+      "member": "acc_1.speed",
+      "input": false
+    },
+    {
+      "key": "acc_1/directionAngle",
+      "name": "acc_1_directionAngle",
+      "stName": "acc_1_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD84",
+      "frame": "Sim_Output",
+      "member": "acc_1.directionAngle",
+      "input": false
+    },
+    {
+      "key": "acc_2/speed",
+      "name": "acc_2_speed",
+      "stName": "acc_2_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD88",
+      "frame": "Sim_Output",
+      "member": "acc_2.speed",
+      "input": false
+    },
+    {
+      "key": "acc_2/directionAngle",
+      "name": "acc_2_directionAngle",
+      "stName": "acc_2_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD92",
+      "frame": "Sim_Output",
+      "member": "acc_2.directionAngle",
+      "input": false
+    },
+    {
+      "key": "acc_3/speed",
+      "name": "acc_3_speed",
+      "stName": "acc_3_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD96",
+      "frame": "Sim_Output",
+      "member": "acc_3.speed",
+      "input": false
+    },
+    {
+      "key": "acc_3/directionAngle",
+      "name": "acc_3_directionAngle",
+      "stName": "acc_3_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD100",
+      "frame": "Sim_Output",
+      "member": "acc_3.directionAngle",
+      "input": false
+    },
+    {
+      "key": "scan/speed",
+      "name": "scan_speed",
+      "stName": "scan_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD104",
+      "frame": "Sim_Output",
+      "member": "scan.speed",
+      "input": false
+    },
+    {
+      "key": "scan/directionAngle",
+      "name": "scan_directionAngle",
+      "stName": "scan_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD108",
+      "frame": "Sim_Output",
+      "member": "scan.directionAngle",
+      "input": false
+    },
+    {
+      "key": "sorter/frequency",
+      "name": "sorter_frequency",
+      "stName": "sorter_frequency",
+      "table": "Sorting",
+      "comment": "[Hz]",
+      "dataType": "Real",
+      "address": "%QD112",
+      "frame": "Sim_Output",
+      "member": "sorter.frequency",
+      "input": false
+    },
+    {
+      "key": "branch_1/speed",
+      "name": "branch_1_speed",
+      "stName": "branch_1_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD116",
+      "frame": "Sim_Output",
+      "member": "branch_1.speed",
+      "input": false
+    },
+    {
+      "key": "branch_1/directionAngle",
+      "name": "branch_1_directionAngle",
+      "stName": "branch_1_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD120",
+      "frame": "Sim_Output",
+      "member": "branch_1.directionAngle",
+      "input": false
+    },
+    {
+      "key": "branch_2/speed",
+      "name": "branch_2_speed",
+      "stName": "branch_2_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD124",
+      "frame": "Sim_Output",
+      "member": "branch_2.speed",
+      "input": false
+    },
+    {
+      "key": "branch_2/directionAngle",
+      "name": "branch_2_directionAngle",
+      "stName": "branch_2_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD128",
+      "frame": "Sim_Output",
+      "member": "branch_2.directionAngle",
+      "input": false
+    },
+    {
+      "key": "branch_3/speed",
+      "name": "branch_3_speed",
+      "stName": "branch_3_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD132",
+      "frame": "Sim_Output",
+      "member": "branch_3.speed",
+      "input": false
+    },
+    {
+      "key": "branch_3/directionAngle",
+      "name": "branch_3_directionAngle",
+      "stName": "branch_3_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD136",
+      "frame": "Sim_Output",
+      "member": "branch_3.directionAngle",
+      "input": false
+    },
+    {
+      "key": "tt_belt/speed",
+      "name": "tt_belt_speed",
+      "stName": "tt_belt_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD140",
+      "frame": "Sim_Output",
+      "member": "tt_belt.speed",
+      "input": false
+    },
+    {
+      "key": "tt_belt/directionAngle",
+      "name": "tt_belt_directionAngle",
+      "stName": "tt_belt_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD144",
+      "frame": "Sim_Output",
+      "member": "tt_belt.directionAngle",
+      "input": false
+    },
+    {
+      "key": "reject/speed",
+      "name": "reject_speed",
+      "stName": "reject_speed",
+      "table": "Sorting",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD148",
+      "frame": "Sim_Output",
+      "member": "reject.speed",
+      "input": false
+    },
+    {
+      "key": "reject/directionAngle",
+      "name": "reject_directionAngle",
+      "stName": "reject_directionAngle",
+      "table": "Sorting",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD152",
+      "frame": "Sim_Output",
+      "member": "reject.directionAngle",
+      "input": false
+    },
+    {
+      "key": "tote_in/speed",
+      "name": "tote_in_speed",
+      "stName": "tote_in_speed",
+      "table": "Tote line",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD156",
+      "frame": "Sim_Output",
+      "member": "tote_in.speed",
+      "input": false
+    },
+    {
+      "key": "tote_in/directionAngle",
+      "name": "tote_in_directionAngle",
+      "stName": "tote_in_directionAngle",
+      "table": "Tote line",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD160",
+      "frame": "Sim_Output",
+      "member": "tote_in.directionAngle",
+      "input": false
+    },
+    {
+      "key": "tote_curve/speed",
+      "name": "tote_curve_speed",
+      "stName": "tote_curve_speed",
+      "table": "Tote line",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD164",
+      "frame": "Sim_Output",
+      "member": "tote_curve.speed",
+      "input": false
+    },
+    {
+      "key": "tote_curve/directionAngle",
+      "name": "tote_curve_directionAngle",
+      "stName": "tote_curve_directionAngle",
+      "table": "Tote line",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD168",
+      "frame": "Sim_Output",
+      "member": "tote_curve.directionAngle",
+      "input": false
+    },
+    {
+      "key": "tote_up/speed",
+      "name": "tote_up_speed",
+      "stName": "tote_up_speed",
+      "table": "Tote line",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD172",
+      "frame": "Sim_Output",
+      "member": "tote_up.speed",
+      "input": false
+    },
+    {
+      "key": "tote_up/directionAngle",
+      "name": "tote_up_directionAngle",
+      "stName": "tote_up_directionAngle",
+      "table": "Tote line",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD176",
+      "frame": "Sim_Output",
+      "member": "tote_up.directionAngle",
+      "input": false
+    },
+    {
+      "key": "tote_turn/speed",
+      "name": "tote_turn_speed",
+      "stName": "tote_turn_speed",
+      "table": "Tote line",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD180",
+      "frame": "Sim_Output",
+      "member": "tote_turn.speed",
+      "input": false
+    },
+    {
+      "key": "tote_turn/directionAngle",
+      "name": "tote_turn_directionAngle",
+      "stName": "tote_turn_directionAngle",
+      "table": "Tote line",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD184",
+      "frame": "Sim_Output",
+      "member": "tote_turn.directionAngle",
+      "input": false
+    },
+    {
+      "key": "tote_out/speed",
+      "name": "tote_out_speed",
+      "stName": "tote_out_speed",
+      "table": "Tote line",
+      "comment": "[m/s]",
+      "dataType": "Real",
+      "address": "%QD188",
+      "frame": "Sim_Output",
+      "member": "tote_out.speed",
+      "input": false
+    },
+    {
+      "key": "tote_out/directionAngle",
+      "name": "tote_out_directionAngle",
+      "stName": "tote_out_directionAngle",
+      "table": "Tote line",
+      "comment": "[deg]",
+      "dataType": "Real",
+      "address": "%QD192",
+      "frame": "Sim_Output",
+      "member": "tote_out.directionAngle",
+      "input": false
+    },
+    {
+      "key": "robot_1/program",
+      "name": "robot_1_program",
+      "stName": "robot_1_program",
+      "table": "Pallet loop",
+      "comment": "Robot",
+      "dataType": "Byte",
+      "address": "%QB196",
+      "frame": "Sim_Output",
+      "member": "robot_1.program_",
+      "input": false
+    },
+    {
+      "key": "robot_1/speedOverride",
+      "name": "robot_1_speedOverride",
+      "stName": "robot_1_speedOverride",
+      "table": "Pallet loop",
+      "comment": "Robot [%]",
+      "dataType": "Byte",
+      "address": "%QB197",
+      "frame": "Sim_Output",
+      "member": "robot_1.speedOverride",
+      "input": false
+    },
+    {
+      "key": "robot_1/targetX",
+      "name": "robot_1_targetX",
+      "stName": "robot_1_targetX",
+      "table": "Pallet loop",
+      "comment": "Robot [m]",
+      "dataType": "Real",
+      "address": "%QD198",
+      "frame": "Sim_Output",
+      "member": "robot_1.targetX",
+      "input": false
+    },
+    {
+      "key": "robot_1/targetY",
+      "name": "robot_1_targetY",
+      "stName": "robot_1_targetY",
+      "table": "Pallet loop",
+      "comment": "Robot [m]",
+      "dataType": "Real",
+      "address": "%QD202",
+      "frame": "Sim_Output",
+      "member": "robot_1.targetY",
+      "input": false
+    },
+    {
+      "key": "robot_1/targetZ",
+      "name": "robot_1_targetZ",
+      "stName": "robot_1_targetZ",
+      "table": "Pallet loop",
+      "comment": "Robot [m]",
+      "dataType": "Real",
+      "address": "%QD206",
+      "frame": "Sim_Output",
+      "member": "robot_1.targetZ",
+      "input": false
+    },
+    {
+      "key": "robot_1/targetYaw",
+      "name": "robot_1_targetYaw",
+      "stName": "robot_1_targetYaw",
+      "table": "Pallet loop",
+      "comment": "Robot [deg]",
+      "dataType": "Real",
+      "address": "%QD210",
+      "frame": "Sim_Output",
+      "member": "robot_1.targetYaw",
+      "input": false
+    },
+    {
+      "key": "lift_1/targetLevel",
+      "name": "lift_1_targetLevel",
+      "stName": "lift_1_targetLevel",
+      "table": "Pallet loop",
+      "comment": "Lift",
+      "dataType": "Byte",
+      "address": "%QB214",
+      "frame": "Sim_Output",
+      "member": "lift_1.targetLevel",
+      "input": false
+    },
+    {
+      "key": "div_1/commandSpeed",
+      "name": "div_1_commandSpeed",
+      "stName": "div_1_commandSpeed",
+      "table": "Sorting",
+      "comment": "Divert 1 [m/s]",
+      "dataType": "Real",
+      "address": "%QD215",
+      "frame": "Sim_Output",
+      "member": "div_1.commandSpeed",
+      "input": false
+    },
+    {
+      "key": "div_1/commandAngle",
+      "name": "div_1_commandAngle",
+      "stName": "div_1_commandAngle",
+      "table": "Sorting",
+      "comment": "Divert 1 [deg, added to the divert angle]",
+      "dataType": "Real",
+      "address": "%QD219",
+      "frame": "Sim_Output",
+      "member": "div_1.commandAngle",
+      "input": false
+    },
+    {
+      "key": "div_2/commandSpeed",
+      "name": "div_2_commandSpeed",
+      "stName": "div_2_commandSpeed",
+      "table": "Sorting",
+      "comment": "Divert 2 [m/s]",
+      "dataType": "Real",
+      "address": "%QD223",
+      "frame": "Sim_Output",
+      "member": "div_2.commandSpeed",
+      "input": false
+    },
+    {
+      "key": "div_2/commandAngle",
+      "name": "div_2_commandAngle",
+      "stName": "div_2_commandAngle",
+      "table": "Sorting",
+      "comment": "Divert 2 [deg, added to the divert angle]",
+      "dataType": "Real",
+      "address": "%QD227",
+      "frame": "Sim_Output",
+      "member": "div_2.commandAngle",
+      "input": false
+    },
+    {
+      "key": "div_3/commandSpeed",
+      "name": "div_3_commandSpeed",
+      "stName": "div_3_commandSpeed",
+      "table": "Sorting",
+      "comment": "Divert 3 [m/s]",
+      "dataType": "Real",
+      "address": "%QD231",
+      "frame": "Sim_Output",
+      "member": "div_3.commandSpeed",
+      "input": false
+    },
+    {
+      "key": "div_3/commandAngle",
+      "name": "div_3_commandAngle",
+      "stName": "div_3_commandAngle",
+      "table": "Sorting",
+      "comment": "Divert 3 [deg, added to the divert angle]",
+      "dataType": "Real",
+      "address": "%QD235",
+      "frame": "Sim_Output",
+      "member": "div_3.commandAngle",
+      "input": false
+    },
+    {
+      "key": "tt_1/targetIndex",
+      "name": "tt_1_targetIndex",
+      "stName": "tt_1_targetIndex",
+      "table": "Sorting",
+      "comment": "Turntable",
+      "dataType": "Byte",
+      "address": "%QB239",
+      "frame": "Sim_Output",
+      "member": "tt_1.targetIndex",
+      "input": false
+    }
+  ]
+}
