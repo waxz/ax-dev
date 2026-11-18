@@ -672,7 +672,18 @@ the layout match, tracking along under 20 mm, the gates, the panel).
            arrives slower but on its car (it missed over and over before).
         With every source at 2 s (180 s): 149 loads, no miss, within 26 mm
         of their car's centre, 0.80 m apart on the infeed;
-     7. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
+     7. **the train and the tracker on the plant's measures** (2026-11-18,
+        the user saw loads two to a slot over TCP): every distance from the
+        belts' encoders (`BeltSense`'s `ScanTravel_um`) - the cars, the
+        loads on the chains - and the tracker's ramp timed by the plant
+        (the line's travel over its measured speed), never the CPU's clock.
+        With the clock, a simulator at 0.67 of real time moved the cars off
+        their parcels: two or three loads to a car, parcels in "free" cars.
+        With the encoders, every car is right whatever the ratio (design
+        rule C7). The empty space on the line was not the server either:
+        no feed waited for a car; the feeds' cycle (admit, stop, ask,
+        ramp: about 3.2 s a load) fills 87 % of the cars with five feeds;
+     8. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
         diverter meeting a line at an angle runs the line's speed /
         cos(angle), so its speed along the line is the line's - a side
         induction's whole chain (metering belt, sync section, the mitred
