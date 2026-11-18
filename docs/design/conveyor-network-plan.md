@@ -687,7 +687,20 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         - 0.12 m at 2 - 3 m/s^2: a side offset to commission). Before, a
         straight load at 2 m/s^2 landed 0.3 m behind (its short ramp ended
         slow and stayed slow);
-     8. **a scan steps past an exact moment** (the user saw slots appear
+     8. **the next load comes on while the last is driven** (the user,
+        2026-11-18): **each belt of a sync section follows the load on
+        it** (not one command for the section): from the leading load's
+        tail forward its command, behind it the next load's - the
+        induction speed while it crosses the gate, stopped short of the
+        leading tail if it would close up. The metering belt sends the
+        next load as soon as the leading one is driven (its ramp started)
+        and its tail is past the section's first belt; a load's place comes
+        from the belt under its centre. On the demo: 232 loads in 120 s
+        (173 when the next waited for the landing), every car one load, no
+        miss, the gate's lengths within 15 mm. In ST: the section's belts
+        commanded per belt from the loads' places (a single-belt
+        induction keeps one command);
+     9. **a scan steps past an exact moment** (the user saw slots appear
         and vanish, the mock PLC at its default 50 ms scan): a load at rest
         waiting for its car started when the car was exactly its ramp's
         time away and gave the car back when it was 50 mm nearer - but at
@@ -699,7 +712,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         waits for must be a crossing (">= / <="), never a window narrower
         than a scan's travel. Over TCP at 50 ms: 145 loads, none given
         back, no miss;
-     9. **the induction speed; the length measured right** (the user,
+     10. **the induction speed; the length measured right** (the user,
         2026-11-18): the metering belt runs slow (a human-assisted
         induction: `InductSpeed_mps`, 1 m/s) and the section with it while
         a load crosses its gate; the next load is admitted only once the
@@ -711,7 +724,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         travel; it was 30 - 50 mm long while the section still ran faster
         than the metering belt. The cost: 173 loads in 120 s (205 before),
         the side feeds 28 - 29 each;
-     10. **through the gate without stopping; a length check** (the user,
+     11. **through the gate without stopping; a length check** (the user,
         2026-11-18): a load runs through its gate at the admit speed and is
         never stopped on it; it asks as the gate sees its front - its car
         planned for where it will be once off the gate (a nominal load past
@@ -725,7 +738,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         feed held with it on the gate (an alarm) until it is taken away. On
         the demo (120 s): 205 loads, no miss, none given back, one load to a
         car;
-     11. **alignment and landing offsets, both the program's settings**
+     12. **alignment and landing offsets, both the program's settings**
         (the user, 2026-11-18): per feed, head aligned (front to the car's
         front target, it asks as the gate sees the front) or center aligned
         (centre to centre, it asks once its length is measured), and a
@@ -736,7 +749,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         19 mm; center with offsets within 4 mm, every load within 67 mm.
         The offsets depend on the drives: commissioned again when they
         change. In ST: a feed's `Align` and `LandOffset_um`, settings;
-     12. **the train and the tracker on the plant's measures** (2026-11-18,
+     13. **the train and the tracker on the plant's measures** (2026-11-18,
         the user saw loads two to a slot over TCP): every distance from the
         belts' encoders (`BeltSense`'s `ScanTravel_um`) - the cars, the
         loads on the chains - and the tracker's ramp timed by the plant
@@ -747,7 +760,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         rule C7). The empty space on the line was not the server either:
         no feed waited for a car; the feeds' cycle (admit, stop, ask,
         ramp: about 3.2 s a load) fills 87 % of the cars with five feeds;
-     13. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
+     14. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
         diverter meeting a line at an angle runs the line's speed /
         cos(angle), so its speed along the line is the line's - a side
         induction's whole chain (metering belt, sync section, the mitred
