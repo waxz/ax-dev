@@ -687,7 +687,21 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         - 0.12 m at 2 - 3 m/s^2: a side offset to commission). Before, a
         straight load at 2 m/s^2 landed 0.3 m behind (its short ramp ended
         slow and stayed slow);
-     8. **alignment and landing offsets, both the program's settings**
+     8. **through the gate without stopping; a length check** (the user,
+        2026-11-18): a load runs through its gate at the admit speed and is
+        never stopped on it; it asks as the gate sees its front - its car
+        planned for where it will be once off the gate (a nominal load past
+        it, braked) and for the car's approach meanwhile (line speed x the
+        crossing and braking time: without it, half the straight feed's
+        cars were given back). Once its tail is past, its car is checked
+        against the measured length (out of reach: given back, it asks
+        again) and the tracker drives it from its speed. **A load longer
+        than `MaxLength_um`** (a setting, default a car, 1.2 m) - the gate
+        still blocked past it - gets no car: its request withdrawn, the
+        feed held with it on the gate (an alarm) until it is taken away. On
+        the demo (120 s): 205 loads, no miss, none given back, one load to a
+        car;
+     9. **alignment and landing offsets, both the program's settings**
         (the user, 2026-11-18): per feed, head aligned (front to the car's
         front target, it asks as the gate sees the front) or center aligned
         (centre to centre, it asks once its length is measured), and a
@@ -698,7 +712,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         19 mm; center with offsets within 4 mm, every load within 67 mm.
         The offsets depend on the drives: commissioned again when they
         change. In ST: a feed's `Align` and `LandOffset_um`, settings;
-     9. **the train and the tracker on the plant's measures** (2026-11-18,
+     10. **the train and the tracker on the plant's measures** (2026-11-18,
         the user saw loads two to a slot over TCP): every distance from the
         belts' encoders (`BeltSense`'s `ScanTravel_um`) - the cars, the
         loads on the chains - and the tracker's ramp timed by the plant
@@ -709,7 +723,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         rule C7). The empty space on the line was not the server either:
         no feed waited for a car; the feeds' cycle (admit, stop, ask,
         ramp: about 3.2 s a load) fills 87 % of the cars with five feeds;
-     10. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
+     11. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
         diverter meeting a line at an angle runs the line's speed /
         cos(angle), so its speed along the line is the line's - a side
         induction's whole chain (metering belt, sync section, the mitred
