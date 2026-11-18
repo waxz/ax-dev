@@ -687,7 +687,19 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         - 0.12 m at 2 - 3 m/s^2: a side offset to commission). Before, a
         straight load at 2 m/s^2 landed 0.3 m behind (its short ramp ended
         slow and stayed slow);
-     8. **the induction speed; the length measured right** (the user,
+     8. **a scan steps past an exact moment** (the user saw slots appear
+        and vanish, the mock PLC at its default 50 ms scan): a load at rest
+        waiting for its car started when the car was exactly its ramp's
+        time away and gave the car back when it was 50 mm nearer - but at
+        2 m/s a car moves about 0.1 m a scan, from "not yet" straight to
+        "too close": 433 cars given back in 120 s, 9 loads landed. Now it
+        is checked once (as the load comes to rest: too close already -
+        given back); after that it starts at the first scan the car is in
+        time, the tracker taking up the step. Any condition the ST code
+        waits for must be a crossing (">= / <="), never a window narrower
+        than a scan's travel. Over TCP at 50 ms: 145 loads, none given
+        back, no miss;
+     9. **the induction speed; the length measured right** (the user,
         2026-11-18): the metering belt runs slow (a human-assisted
         induction: `InductSpeed_mps`, 1 m/s) and the section with it while
         a load crosses its gate; the next load is admitted only once the
