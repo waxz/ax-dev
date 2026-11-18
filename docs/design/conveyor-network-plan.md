@@ -672,7 +672,22 @@ the layout match, tracking along under 20 mm, the gates, the panel).
            arrives slower but on its car (it missed over and over before).
         With every source at 2 s (180 s): 149 loads, no miss, within 26 mm
         of their car's centre, 0.80 m apart on the infeed;
-     7. **the train and the tracker on the plant's measures** (2026-11-18,
+     7. **head to head, asking while it crosses** (the user, 2026-11-18): a
+        load's front is aligned with its car's front target (0.2 m ahead of
+        the car's centre) - no length needed, so it asks the moment the
+        gate sees its front; its length only says when it has left the
+        chain. A load that will be too close to the port for the whole ramp
+        (0.75 v^2 / a) comes to rest first, then ramps at constant
+        acceleration, reaches the port below the line's speed and catches
+        up after it; its car is timed to be that catch-up,
+        (v - v_port)^2 / (2 a), short of the port when its front arrives.
+        It must work with the sync drives at 2, 3 or 4 m/s^2 (the user):
+        120 s each - 221 / 234 / 236 loads, no miss, one load to a car,
+        within 0.17 / 0.18 / 0.08 m of the target (the left side lags 0.05
+        - 0.12 m at 2 - 3 m/s^2: a side offset to commission). Before, a
+        straight load at 2 m/s^2 landed 0.3 m behind (its short ramp ended
+        slow and stayed slow);
+     8. **the train and the tracker on the plant's measures** (2026-11-18,
         the user saw loads two to a slot over TCP): every distance from the
         belts' encoders (`BeltSense`'s `ScanTravel_um`) - the cars, the
         loads on the chains - and the tracker's ramp timed by the plant
@@ -683,7 +698,7 @@ the layout match, tracking along under 20 mm, the gates, the panel).
         rule C7). The empty space on the line was not the server either:
         no feed waited for a car; the feeds' cycle (admit, stop, ask,
         ramp: about 3.2 s a load) fills 87 % of the cars with five feeds;
-     8. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
+     9. **speeds at an angle** (the user, 2026-11-15): a belt or wheel
         diverter meeting a line at an angle runs the line's speed /
         cos(angle), so its speed along the line is the line's - a side
         induction's whole chain (metering belt, sync section, the mitred
