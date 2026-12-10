@@ -87,6 +87,10 @@ their own, so extending one means changing one number, or regenerating with
 |---|---|
 | AX Code + its ST extension | Editing, the Problems view, debugging; open **one project folder** (section 8) |
 | `tools/st_lsp.py` | The same ST language server from the command line: `check` (`--workspace`, `--draft`), `hover`, `complete`, `definition`, `symbols`, `tests`; `--project DIR` picks the project |
+| `tools/st_ls_router.py` | One ST language server for the workspace, for an editor or agent that runs one per language: a warm `st-ls.exe` per project, each file routed to its project's; the Claude Code plugin in `.claude/skills/st-lsp/` runs it (`tools/test_st_ls_router.py`) |
+| `tools/ls_remote.py` | The workspace on a Linux host over SSH for the language server, without apax or a registry: `push <host>` copies the files, the packages it reads (libraries in full, tools as stubs) and each project's `.apax` links; the server runs there with `dotnet --roll-forward Major` ([st-language-server-linux.md](st-language-server-linux.md)) |
+| `tools/st_mcp.py` | The language server as MCP tools for agents: check a draft, hover, complete, signature, definition, references, rename preview, outline, symbols (`tools/test_st_mcp.py`) |
+| `tools/st_audit.py` | An audit through the language server (warm, via the router): every diagnostic of every project (errors to hints), then every type, class, function, program and method asked for its references - the ones nothing uses sorted into unreferenced, used only by tests, by another project (name search), interface / override, test code, configuration; `--project`, `--no-references`, `--json`, `--markdown`; exit 1 on errors (`--strict`: warnings and unreferenced code too); API kept on purpose in `tools/st_audit.ignore`; ~35 s for the workspace (`tools/test_st_audit.py`) |
 | `tools/st_sim.py --check` (`st_check.py`) | AX rules checked statically: names and namespaces, operator types, FOR variables, reserved words used as names, a variable named like a field or method of its class (names are case-insensitive), overloaded and duplicate tests |
 | `tools/st_sim_tests.py` | Every project's AxUnit tests, run in Python by st_sim (`st_sim_libs.py` models the Siemens libraries) |
 | `tools/test_logistics_equipment.py` | The logistics equipment modules in lockstep with the conveyor simulator's PLC program (`tools/logistics_models.py`) |
@@ -159,6 +163,47 @@ replaces all of it.
   server and st_sim need no licence.
 
 ## 5. Writing ST with the language server
+
+The ST language server is the one AX Code runs: `st-ls.exe` from the
+project's `.apax/packages/@ax/st-ls-win-x64` (AX Code's ST extension starts
+it as `apax st-ls`; the tools here start the `.exe` directly, because apax's
+signature notices on stdout break the protocol; on Ubuntu, the same server
+through `dotnet`: [st-language-server-linux.md](st-language-server-linux.md)). It is the compiler's front
+end - parsing, names, types, AX rules - with no build and no licence. Started
+once, it answers in milliseconds (a project's first start takes a few
+seconds):
+
+| On a warm server | Time |
+|---|---|
+| diagnostics of an edited draft | ~0.6 s |
+| hover, definition, references, signature help | 2-40 ms |
+| completion | ~130 ms |
+| rename (the edits, across files) | ~60 ms |
+
+Three ways to use it, warm in the first two:
+
+- **Claude Code plugin** (`.claude/skills/st-lsp/`, loaded in place when
+  Claude Code starts in the workspace root and it is trusted - `st-lsp@skills-dir`
+  in `/plugin` - or with `claude --plugin-dir .claude/skills/st-lsp`; Windows
+  and Linux: [st-language-server-linux.md](st-language-server-linux.md)): diagnostics after every `.st` edit, and
+  the LSP tool (definition, references, hover, symbols). It runs
+  `tools/st_ls_router.py`, which starts one server per project on first use
+  and routes each file to its project's server.
+- **MCP server** for any agent: `claude mcp add st -- python tools/st_mcp.py`
+  (from the workspace). Tools `st_check` (a file, or a draft before it is
+  written), `st_hover`, `st_complete`, `st_signature`, `st_definition`,
+  `st_references`, `st_rename` (a preview), `st_outline`, `st_symbols`;
+  positions 1-based.
+- **The command line** below (`tools/st_lsp.py`): a new server per call
+  (4 s for a check, ~14 s for a hover), fine for scripts and `apax verify`.
+
+The server analyses a document when it changes and publishes diagnostics
+only when they change: a clean file publishes nothing. `st_check` handles
+that (it is shown a known error first). Files changed on disk behind the
+server's back (a generator, git) are announced to it by the router before
+it answers; a changed library restarts the servers of the projects that use
+it. What it does not check: code generation and target limits, the
+hardware, the tests - `apax build` / `apax test` stay the final word.
 
 Look things up rather than guess. LINE and COL are 1-based, as the editor
 shows them, and the project is found from the file:

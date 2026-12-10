@@ -1,0 +1,21 @@
+{
+  "st": {
+    "command": "python",
+    "args": [
+      "-c",
+      "import os, runpy, sys; p = os.environ['ST_LS_ROUTER']; sys.argv = [p]; runpy.run_path(p, run_name='__main__')"
+    ],
+    "env": {
+      "ST_LS_ROUTER": "${CLAUDE_PROJECT_DIR}/tools/st_ls_router.py",
+      "ST_LS_WORKSPACE": "${CLAUDE_PROJECT_DIR}"
+    },
+    "extensionToLanguage": {
+      ".st": "st"
+    },
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+    "startupTimeout": 60000,
+    "requestTimeout": 120000,
+    "restartOnCrash": true,
+    "maxRestarts": 3
+  }
+}

@@ -134,6 +134,7 @@ What the agent follows in this workspace (details in `docs/workspace.md`, `docs/
 
 | File | Content |
 |---|---|
+| `docs/st-tools-guide.md` | How to use the language-server tools (plugin, MCP, command line, audit, Linux host) |
 | [tcp-fieldbus-case-study.md](tcp-fieldbus-case-study.md) | A worked example: the TCP library and fieldbus client built with this loop (tests, mutations, what the PLC showed) |
 | `AGENTS.md` | Generic rules for agents in any AX project; links to the language reference |
 | `docs/st-coding-guide.md`, `docs/ax-design-guide.md`, `docs/ax-st-standard-library-best-practices.md` | ST conventions, design rules, library idioms |

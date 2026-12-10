@@ -4,7 +4,8 @@ st_lsp.py - the Siemens AX ST language server (the one behind AX Code's
 Problems view, hovers and completions) from the command line: the
 compiler front end's own diagnostics for the project - or for a draft of a
 file before it is saved - and its answers about names, types and APIs.
-No AX Code, no licence, no PLC: it runs .apax/packages/@ax/st-ls-win-x64/bin/st-ls.exe
+No AX Code, no licence, no PLC: it runs .apax/packages/@ax/st-ls-<os>-x64/bin/st-ls(.exe)
+(on Linux without a Linux build: dotnet --roll-forward Major .../st-ls-win-x64/bin/st-ls.dll)
 directly (not through `apax st-ls`, whose signature notices on stdout break
 the protocol - see apax.cmd).
 
@@ -106,24 +107,48 @@ def shown(path: Path) -> str:
     return rel.as_posix()
 
 
+def server_command(root: Path, plugins: bool = True, tag: str = "") -> tuple:
+    """(the command line, its plugin config file) that starts the project's ST language server:
+    st-ls.exe itself, as AX Code's ST extension starts it (`apax st-ls` prints signature notices
+    on stdout, which break the protocol), with the AxUnit plugin (its tests) when `plugins`."""
+    packages = root / ".apax" / "packages" / "@ax"
+    command = server_launch(root)
+    if command is None:
+        raise SystemExit(f"no language server in {packages}: install the project (apax install, "
+                         f"or python tools/apax_deps.py offline)")
+    assemblies = [Path(command[-1]).parent / "AX.ST.LanguageServer.Handlers.dll"]
+    if plugins:
+        assemblies.insert(0, packages / "axunitst-ls-contrib" / "bin" / "AxUnitST.LanguageServer.Contrib.dll")
+    config = Path(tempfile.gettempdir()) / f"st_lsp_plugin-config_{os.getpid()}{tag}.json"
+    config.write_text(json.dumps({"Plugins": {"ExtensionAssemblies": [str(a) for a in assemblies if a.exists()]}}))
+    return command + [f"--plugin-config={config}", f"--clientProcessId={os.getpid()}"], config
+
+
+def server_launch(root: Path) -> Optional[list]:
+    """How to start the project's language server on this machine, or None when it is not installed:
+    the build for this OS (st-ls-win-x64/bin/st-ls.exe, st-ls-linux-x64/bin/st-ls), else another
+    OS's build through `dotnet` (it is .NET 8 IL; --roll-forward Major runs it on a newer runtime,
+    e.g. Ubuntu's dotnet-runtime-10.0). The last element is always the server's own file."""
+    packages = root / ".apax" / "packages" / "@ax"
+    native = packages / "st-ls-win-x64" / "bin" / "st-ls.exe" if os.name == "nt" \
+        else packages / "st-ls-linux-x64" / "bin" / "st-ls"
+    if native.is_file():
+        return [str(native)]
+    for build in ("st-ls-linux-x64", "st-ls-win-x64"):
+        dll = packages / build / "bin" / "st-ls.dll"
+        if dll.is_file():
+            return ["dotnet", "--roll-forward", "Major", str(dll)]
+    return None
+
+
 class StLanguageServer:
     """The ST language server on this project, over stdio."""
 
     def __init__(self, root: Path = DEFAULT_PROJECT, plugins=True):
-        packages = root / ".apax" / "packages" / "@ax"
-        exe = packages / "st-ls-win-x64" / "bin" / "st-ls.exe"
-        if not exe.is_file():
-            raise SystemExit(f"no language server at {exe}: install the project (apax install, "
-                             f"or python tools/apax_deps.py offline)")
-        assemblies = [packages / "st-ls-win-x64" / "bin" / "AX.ST.LanguageServer.Handlers.dll"]
-        if plugins:
-            assemblies.insert(0, packages / "axunitst-ls-contrib" / "bin" / "AxUnitST.LanguageServer.Contrib.dll")
-        config = Path(tempfile.gettempdir()) / f"st_lsp_plugin-config_{os.getpid()}.json"
-        config.write_text(json.dumps({"Plugins": {"ExtensionAssemblies": [str(a) for a in assemblies if a.exists()]}}))
+        command, config = server_command(root, plugins)
         self.config_path = config
         self.root = root
-        self.proc = subprocess.Popen([str(exe), f"--plugin-config={config}", f"--clientProcessId={os.getpid()}"],
-                                     cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.proc = subprocess.Popen(command, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.DEVNULL)
         self.lock = threading.Condition()
         self.next_id = 0

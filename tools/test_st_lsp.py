@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import st_lsp  # noqa: E402
 
-HAVE_SERVER = (st_lsp.DEFAULT_PROJECT / ".apax" / "packages" / "@ax" / "st-ls-win-x64" / "bin" / "st-ls.exe").is_file()
+HAVE_SERVER = st_lsp.server_launch(st_lsp.DEFAULT_PROJECT) is not None
 SCANNER = str(st_lsp.ROOT / "libs" / "axdev-logistics" / "src" / "laser_banner_scanner.st")
 DEMO = str(st_lsp.ROOT / "tests" / "sim-exchange" / "src" / "sim_exchange_demo.st")
 
