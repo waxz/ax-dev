@@ -1,4 +1,4 @@
-# 西门子AX开发平台测试
+# AI-AX-Dev
 
 Development workflow (language server, `apax verify`, dependency management):
 [docs/development-workflow.md](docs/development-workflow.md).
