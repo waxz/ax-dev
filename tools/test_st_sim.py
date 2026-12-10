@@ -447,7 +447,8 @@ class TcpClientRetryTest(unittest.TestCase):
         """TcpClient after a failed Connect waits retryDelay (2 s) and tries
         again - its retry timer must run every scan, not only in the one scan
         ConnectError is TRUE (then it never expired and the client gave up)."""
-        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-communication", "src"),
+        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-tcp", "src"),
+                    os.path.join(ROOT, "libs", "axdev-communication", "src"),
                          os.path.join(ROOT, "libs", "axdev-types", "src")])
         p.libs.use_fast_block_move(p)
         probe = socket.socket()
@@ -467,6 +468,88 @@ class TcpClientRetryTest(unittest.TestCase):
             self.assertFalse(client["IsConnected"])
         finally:
             p.ouc.close_all()
+
+
+class TcpClientCloseAndSilenceTest(unittest.TestCase):
+    """SetEnabled(FALSE) closes the connection and keeps it closed; the silent-peer timeout drops a link that
+    carries no bytes (both against a real server through the OUC model)."""
+
+    def _setup(self, **extra):
+        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-tcp", "src"),
+                         os.path.join(ROOT, "libs", "axdev-communication", "src"),
+                         os.path.join(ROOT, "libs", "axdev-types", "src")])
+        p.libs.use_fast_block_move(p)
+        server = socket.socket()
+        server.bind(("127.0.0.1", 0))
+        server.listen(2)
+        server.setblocking(False)
+        client = p.new("AxDev.Communication.TcpClient")
+        client.call("Configure", remoteAddress=st_sim.array("BYTE", [127, 0, 0, 1]),
+                    remotePort=server.getsockname()[1], connectionID=7, **extra)
+        return p, server, client
+
+    @staticmethod
+    def _scan(p, client, n=1):
+        for _ in range(n):
+            p.clock_ns += 10_000_000
+            client.call("Run")
+            time.sleep(0.002)
+
+    def _connect(self, p, server, client):
+        conn = None
+        for _ in range(500):
+            self._scan(p, client)
+            if conn is None:
+                try:
+                    conn, _ = server.accept()
+                except BlockingIOError:
+                    pass
+            if conn is not None and client["IsConnected"]:
+                return conn
+        self.fail("did not connect")
+
+    def test_disable_closes_and_enable_connects_again(self):
+        p, server, client = self._setup()
+        try:
+            conn = self._connect(p, server, client)
+            client.call("SetEnabled", enabled=False)
+            for _ in range(300):
+                self._scan(p, client)
+                if not client["IsConnected"]:
+                    break
+            self.assertFalse(client["IsConnected"])
+            self.assertEqual(client["LinkLostCount"], 0, "a deliberate close is not a lost link")
+            attempts = client["ConnectAttemptCount"]
+            self._scan(p, client, 300)                                    # 3 s: stays closed, no attempts
+            self.assertEqual(client["ConnectAttemptCount"], attempts)
+            self.assertFalse(client["IsConnected"])
+            conn.close()
+            client.call("SetEnabled", enabled=True)
+            conn2 = self._connect(p, server, client)
+            conn2.close()
+        finally:
+            p.ouc.close_all()
+            server.close()
+
+    def test_a_silent_peer_is_dropped_after_the_rx_timeout(self):
+        p, server, client = self._setup(rxTimeout=st_sim.TV(500_000_000, "TIME"))
+        try:
+            conn = self._connect(p, server, client)
+            self._scan(p, client, 30)                                     # 0.3 s of silence: still up
+            self.assertTrue(client["IsConnected"])
+            conn.send(b"x")                                               # a byte resets the silence
+            self._scan(p, client, 40)
+            self.assertTrue(client["IsConnected"])
+            for _ in range(200):                                          # then 2 s of nothing
+                self._scan(p, client)
+                if not client["IsConnected"]:
+                    break
+            self.assertFalse(client["IsConnected"], "a silent peer was not dropped")
+            self.assertGreaterEqual(client["SilentDropCount"], 1)
+            conn.close()
+        finally:
+            p.ouc.close_all()
+            server.close()
 
 
 class NonFiniteTest(unittest.TestCase):
@@ -493,7 +576,8 @@ class TcpClientMailboxTest(unittest.TestCase):
         take over the primary's buffer), and after the link is lost and set up
         again nothing of the old connection is sent until something new is
         queued (a stale output image could restart a peer's belts)."""
-        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-communication", "src"),
+        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-tcp", "src"),
+                    os.path.join(ROOT, "libs", "axdev-communication", "src"),
                          os.path.join(ROOT, "libs", "axdev-types", "src")])
         p.libs.use_fast_block_move(p)
         server = socket.socket()
@@ -593,7 +677,8 @@ class MqttBrokerTest(unittest.TestCase):
         works without MqttConnection subscribing again (MQTTClient does it),
         and MQTTClient's slots hold the topic once."""
         import uuid
-        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-communication", "src"),
+        p = st_sim.load([os.path.join(ROOT, "libs", "axdev-tcp", "src"),
+                    os.path.join(ROOT, "libs", "axdev-communication", "src"),
                          os.path.join(ROOT, "libs", "axdev-types", "src")])
         conn = p.new("AxDev.Communication.MqttConnection")
         sink = p.new("AxDev.Communication.LatestMessageSink")
@@ -654,7 +739,8 @@ class MqttBrokerTest(unittest.TestCase):
 class DemoProgramTest(unittest.TestCase):
     def test_sim_exchange_demo_over_tcp(self):
         p = st_sim.load([os.path.join(ROOT, "tests", "sim-exchange", "src"),
-                         os.path.join(ROOT, "libs", "axdev-communication", "src"),
+                         os.path.join(ROOT, "libs", "axdev-tcp", "src"),
+                    os.path.join(ROOT, "libs", "axdev-communication", "src"),
                          os.path.join(ROOT, "libs", "axdev-types", "src"),
                          os.path.join(ROOT, "libs", "axdev-sim-exchange", "src")])
         p.libs.use_fast_block_move(p)

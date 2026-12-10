@@ -1,8 +1,8 @@
 # axdev-communication
 
 Library `libs/axdev-communication`, namespace `AxDev.Communication`, version 0.1.0.
-Sources: [tcp_client_lib.st](../../libs/axdev-communication/src/tcp_client_lib.st),
-[tcp_stream_parser.st](../../libs/axdev-communication/src/tcp_stream_parser.st),
+Sources: [tcp_client_lib.st](../../libs/axdev-tcp/src/tcp_client_lib.st),
+[tcp_stream_parser.st](../../libs/axdev-tcp/src/tcp_stream_parser.st),
 [messaging.st](../../libs/axdev-communication/src/messaging.st) (the interfaces),
 [manual_transport.st](../../libs/axdev-communication/src/manual_transport.st),
 [message_router.st](../../libs/axdev-communication/src/message_router.st),
@@ -11,6 +11,10 @@ Sources: [tcp_client_lib.st](../../libs/axdev-communication/src/tcp_client_lib.s
 [latest_message_sink.st](../../libs/axdev-communication/src/latest_message_sink.st),
 [ignore_sink.st](../../libs/axdev-communication/src/ignore_sink.st),
 [record_writer.st](../../libs/axdev-communication/src/record_writer.st).
+
+> Since this document was written the library gained ready-made codecs (`frame_codecs.st`), `TimingStat`,
+> `ClockDelayEstimator`, parser metrics / `Reset` / `SkipAhead`, and the client's `QueueSendOnce`, `rxTimeout` and backoff.
+> The current architecture, the contracts and the evaluation are in [tcp-fieldbus-architecture.md](tcp-fieldbus-architecture.md).
 
 ## 1. Purpose and scope
 
@@ -50,7 +54,7 @@ uses `MqttConnection`, `MessageRouter` or `QueueMetricSend` today.
 | `TcpBlockMove` (function) | tcp_client_lib.st | Forward byte move within one array (overlap-safe when `dstOffset <= srcOffset`). **No bounds check**: callers guarantee the range |
 | `TcpClient` | tcp_client_lib.st | One OUC connection: `Connect`, `TcpSend`, `TcpReceive`, `Disconnect`; two send mailboxes, each with its own buffer; `Configure : Status`; implements `ITransport` |
 | `IFrameCodec` | tcp_client_lib.st | `Pack` (payload to frame, into the codec's own `PackedBuffer`) and `TryExtract` (one frame at the front of a buffer: found / skip / wait) |
-| `TcpStreamParser` | tcp_stream_parser.st | 4096-byte stream buffer; `Append`, `NextFrame` (one frame per call, at most `MAX_DISCARDS_PER_CALL` drops), `Execute` (both, keeps the last frame) |
+| `TcpStreamParser` | tcp_stream_parser.st | 16384-byte stream buffer read from `Head` (no copy per frame); `Append`, `NextFrame` (one frame per call, at most `MAX_DISCARDS_PER_CALL` drops), `Execute` (both, keeps the last frame) |
 | `ITransport`, `ManualTransport` | messaging.st, manual_transport.st | The send side a sender needs; `ManualTransport` is the test double |
 | `IMessageHandler`, `MessageRouter` | messaging.st, message_router.st | 256-entry table, message type (`BYTE`) to handler |
 | `LinkWatchdog` | link_watchdog.st | `LinkOk` = connected AND a message since connecting AND the last one no older than `Timeout_ns` |
@@ -143,13 +147,15 @@ Dropping --DisconnectDone or DisconnectError--> Connecting
   `sendBuffer`); else the metric if queued and `metricSendTimer.Q`. The sending
   channel's timer restarts.
 
-**`TcpStreamParser`** — `Append` copies the chunk to the end of the buffer.
-`NextFrame` asks the codec in a `WHILE BufferLength > 0` loop: skips and
-rejects drop bytes and loop; a valid frame is copied to `ExtractedPayload`,
-the buffer slides down (`TcpBlockMove`), and it returns TRUE. Every iteration
-drops at least one byte, and the loop stops after `MAX_DISCARDS_PER_CALL`
-(64) iterations; the rest waits for the next call. So one call slides the
-buffer at most 64 times (#18).
+**`TcpStreamParser`** — the unread bytes are `Buffer[Head..Head+BufferLength-1]`.
+`Append` copies the chunk behind them; only when it would not fit there are
+the unread bytes moved to the front (`TcpBlockMove`), once. `NextFrame` asks
+the codec (`TryExtract` with `Start := Head`) in a `WHILE BufferLength > 0`
+loop: skips and rejects move `Head` and loop; a valid frame is copied to
+`ExtractedPayload`, `Head` moves past it, and it returns TRUE. Nothing is
+copied per frame or per skip. Every iteration drops at least one byte, and
+the loop stops after `MAX_DISCARDS_PER_CALL` (64) iterations; the rest waits
+for the next call (#18).
 
 **`LinkWatchdog.Update`** — not connected clears `_seen`; a message sets it
 and `LastSeen_ns`. `LinkOk` falling counts `Drops`.
@@ -183,11 +189,11 @@ error counts `PublishErrorCount`. Reconnection is left to
 | **Reconnect** | `ConnectDone` clears both mailboxes again, so nothing queued before the connection is sent on it (S5). Tested in tools/test_st_sim.py `TcpClientMailboxTest` | `LinkWatchdog` requires a new message after a reconnect before `LinkOk` (S5) |
 | **Refused / failed connect** | `ConnectErrorCount`+1, `LastConnectStatus`; `RetryWait` 2 s, then retried forever. No local connect timeout: relies on `Connect` reporting an error | `IsConnected` stays FALSE |
 | Other send / receive errors | Counted, status latched; connection kept. A failed send leaves the mailbox queued, so it is retried next period | — |
-| **Oversized or inconsistent send** (beyond 1024 or the caller's array, or a `CopyBytes` error) | `QueueSend` / `QueueMetricSend` refuse and count (`DroppedSendCount`, `DroppedMetricSendCount`); the previous mailbox content stays. Tested in `TcpClientMailboxTest` | Caller sees the counter only: no `Status` return |
+| **Oversized or inconsistent send** (beyond 4110 bytes or the caller's array, or a `CopyBytes` error) | `QueueSend` / `QueueMetricSend` refuse and count (`DroppedSendCount`, `DroppedMetricSendCount`); the previous mailbox content stays. Tested in `TcpClientMailboxTest` | Caller sees the counter only: no `Status` return |
 | **Bad settings** (`remotePort` 0, `connectionID` 0, a period `<= 0`) | `Configure` returns `Invalid`, nothing set; the client stays idle (`IsConfigured` FALSE) | Caller must check the `Status` |
 | **Bad receive chunk** (`RxCount` < 0 or beyond `RxTemp`) | `Append` refuses it, `BadChunkCount`+1, nothing read | — |
-| **Oversized chunk** (does not fit the 4096-byte buffer) | Refused, `OverflowCount`+1; buffered bytes kept. If the buffer is completely full (no frame found in 4096 bytes), it is emptied | The stream now has a gap; the codec must resynchronise |
-| **Codec reports bad sizes** (`FrameSize` <= 0 or > buffered, payload negative, > 2049, or outside the frame) | `RejectedFrameCount`+1, one byte dropped, search continues. Nothing extracted | S4 kept against any codec |
+| **Oversized chunk** (does not fit behind the unread bytes in the 16384-byte buffer) | The oldest unread bytes are dropped to make room (a chunk larger than the buffer keeps its last 16384 bytes); `OverflowCount`+1, `DroppedBytes` counts them. The newest data wins | The stream has a cut at the front; the codec resynchronises on it |
+| **Codec reports bad sizes** (`FrameSize` <= 0 or > buffered, payload negative, > `PAYLOAD_CAPACITY` (4096), or outside the frame) | `RejectedFrameCount`+1, one byte dropped, search continues. Nothing extracted | S4 kept against any codec |
 | Router: unknown type / handler failure | `Unrouted` / `Failed` counted, `NotFound` / handler's `Status` returned | — |
 | Time going backwards (`LinkWatchdog`) | `now_ns - LastSeen_ns` negative counts as fresh: `LinkOk` stays TRUE | Caller's clock must be monotonic |
 | RecordWriter overflow | `Overflow`, `Finish` FALSE; caller must not send | — |
@@ -257,8 +263,9 @@ AxUnit (`test/`, run by `apax test`; in Python by `apax verify`):
   `LatestMessageSinkTest` (`nothing_is_ready_before_a_message`; bad offsets
   clipped and counted), `TcpClientConfigureTest` (port 0 and id 0
   `Invalid`, then `Ok`, then `Busy`).
-- `stream_parser_test.st`: `a_chunk_too_large_is_refused`,
-  `bad_codec_sizes_are_counted`.
+- `stream_parser_test.st`: `a_chunk_that_does_not_fit_pushes_the_oldest_out`,
+  `a_chunk_larger_than_the_buffer_keeps_its_tail`,
+  `a_backlog_survives_the_move_to_the_front`, `bad_codec_sizes_are_counted`.
 - `tcp_block_move_test.st`, `record_writer_test.st` (byte for byte, overflow).
 - The parser with a real codec: `axdev-sim-exchange`'s `stream_parser_test.st`.
 

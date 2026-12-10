@@ -10,7 +10,10 @@ NAMESPACE AxDev.SimExchange.Tests
     CLASS StreamParserTest
         VAR
             codec : MagicFrameCodec;
-            parser1, parser2, parser3, parser4, parser5 : TcpStreamParser;
+            parser1, parser2, parser3, parser4, parser5, parser6 : TcpStreamParser;
+            garbage : ARRAY[0..15999] OF BYTE;     // zeros: no marker (not on the stack)
+            large : ARRAY[0..1013] OF BYTE;        // a frame with a 1000-byte payload
+            largeTail : ARRAY[0..713] OF BYTE;     // large[300..1013]
             payload : ARRAY[0..2] OF BYTE := [BYTE#16#01, BYTE#16#02, BYTE#16#03];
             count : INT;
         END_VAR
@@ -115,6 +118,49 @@ NAMESPACE AxDev.SimExchange.Tests
             parser5.Append(RxTemp := frame, RxCount := count);
             Equal(actual := parser5.NextFrame(), expected := TRUE);
             Equal(actual := FirstByteDifference(parser5.ExtractedPayload, payload, DINT#3), expected := DINT#-1);
+        END_METHOD
+
+        // U-PARSE-6: a frame larger than the room left behind the read
+        // position waits for its rest (its bytes move to the front then),
+        // never dropped as too large.
+        {Test}
+        METHOD PUBLIC a_large_frame_near_the_buffer_end
+            VAR_TEMP
+                i : INT;
+            END_VAR
+
+            large[0] := BYTE#16#12;
+            large[1] := BYTE#16#34;
+            large[2] := BYTE#16#56;
+            large[3] := BYTE#16#78;
+            large[5] := BYTE#16#01;
+            large[6] := BYTE#16#E8;                 // 1000, little-endian
+            large[7] := BYTE#16#03;
+            FOR i := INT#10 TO INT#1009 DO
+                large[i] := BYTE#16#5A;
+            END_FOR;
+            large[1010] := BYTE#16#12;
+            large[1011] := BYTE#16#34;
+            large[1012] := BYTE#16#56;
+            large[1013] := BYTE#16#78;
+
+            parser6.Configure(frameCodec := codec);
+            count := 16000;
+            parser6.Append(RxTemp := garbage, RxCount := count);
+            Equal(actual := parser6.NextFrame(), expected := FALSE);   // garbage gone, 3 bytes kept
+            count := 300;                           // the header and some payload: 384 bytes of room left
+            parser6.Append(RxTemp := large, RxCount := count);
+            Equal(actual := parser6.NextFrame(), expected := FALSE);   // incomplete, not rejected
+            Equal(actual := parser6.RejectedFrameCount, expected := UDINT#0);
+            FOR i := INT#0 TO INT#713 DO
+                largeTail[i] := large[i + INT#300];
+            END_FOR;
+            count := 714;
+            parser6.Append(RxTemp := largeTail, RxCount := count);
+            Equal(actual := parser6.NextFrame(), expected := TRUE);
+            Equal(actual := parser6.ExtractedLength, expected := 1000);
+            Equal(actual := parser6.ExtractedPayload[999], expected := BYTE#16#5A);
+            Equal(actual := TO_DINT(codec.ReceivedFrameType), expected := DINT#1);
         END_METHOD
     END_CLASS
 END_NAMESPACE

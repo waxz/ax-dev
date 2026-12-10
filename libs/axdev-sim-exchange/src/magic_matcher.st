@@ -10,9 +10,9 @@ NAMESPACE AxDev.SimExchange
             _marker_bytes : ARRAY[0..3] OF BYTE := [BYTE#16#12, BYTE#16#34, BYTE#16#56, BYTE#16#78];
         END_VAR
 
-        /// Scans Buffer[0..BufferLength-4] for the earliest occurrence of the
-        /// magic marker - used to (re)align on a candidate frame boundary after
-        /// garbage/partial data.
+        /// Scans Buffer[Start..Start+BufferLength-4] for the earliest occurrence
+        /// of the magic marker - used to (re)align on a candidate frame
+        /// boundary after garbage/partial data. MarkerIndex counts from Start.
         METHOD PUBLIC Check
             VAR_IN_OUT
                 Buffer : ARRAY[*] OF BYTE;
@@ -21,6 +21,7 @@ NAMESPACE AxDev.SimExchange
             END_VAR
             VAR_INPUT
                 BufferLength : Int;
+                Start : INT := INT#0;           // where the scan begins, from the array's lower bound
             END_VAR
             VAR_TEMP
                 i : INT;
@@ -31,7 +32,10 @@ NAMESPACE AxDev.SimExchange
             // Offsets count from the array's lower bound (an ARRAY[*] need not
             // start at 0), and never past its end, whatever BufferLength says.
             MagicFound := FALSE;
-            base := LOWER_BOUND(Buffer, 1);
+            IF Start < INT#0 THEN
+                RETURN;
+            END_IF;
+            base := LOWER_BOUND(Buffer, 1) + TO_DINT(Start);
             last := MIN(TO_DINT(BufferLength), UPPER_BOUND(Buffer, 1) - base + DINT#1) - DINT#4;
             FOR i := INT#0 TO TO_INT(last) DO
                 IF Buffer[base + i] = _marker_bytes[0] AND Buffer[base + i + 1] = _marker_bytes[1]

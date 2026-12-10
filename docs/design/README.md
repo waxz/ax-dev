@@ -17,8 +17,10 @@ wrong. They complement:
 | `axdev-schedule` | Services | [axdev-schedule.md](axdev-schedule.md) |
 | `axdev-database` | Services | [axdev-database.md](axdev-database.md) |
 | `axdev-profile` | Services | [axdev-profile.md](axdev-profile.md) |
+| `axdev-tcp` | TCP, framing, metrics | [tcp-fieldbus-architecture.md](tcp-fieldbus-architecture.md) |
 | `axdev-communication` | Communication | [axdev-communication.md](axdev-communication.md) |
 | `axdev-sim-exchange` | Communication | [axdev-sim-exchange.md](axdev-sim-exchange.md) |
+| TCP library + frame protocol + `axdev-fieldbus` (the three roles together, evaluation, roadmap) | Communication | [tcp-fieldbus-architecture.md](tcp-fieldbus-architecture.md) |
 | `axdev-logistics` | Domain | [axdev-logistics.md](axdev-logistics.md) |
 | `apps/warehouse-line` | Application | [warehouse-line.md](warehouse-line.md) |
 | `tests/sim-exchange` | Integration test | [sim-exchange-test.md](sim-exchange-test.md) |

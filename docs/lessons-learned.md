@@ -299,3 +299,7 @@ mangle).
 (a merge point) at full precision; rounding to 6 decimals first left merge
 points 1 um off and eyes ambiguous on a joint. The joint rule is explicit:
 an eye exactly at a belt's end belongs to that belt.
+
+## ST is case-insensitive: a local or parameter must not differ from a field only by case
+
+`Fault` (field) and `fault` (a local in the method that sets it): the assignment went to the local, the field never changed, and the language server said nothing. A parameter `enabled` against a field `Enabled` was at least refused (`not a valid assignment target`). Name locals and parameters differently from every field of the class (`newFault`, `IsEnabled`); the session tests (`libs/axdev-fieldbus/test`) caught it.

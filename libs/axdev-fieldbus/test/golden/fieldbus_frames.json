@@ -1,0 +1,154 @@
+{
+ "about": "Golden frames of the fieldbus wire protocol (docs/fieldbus.md). Source of truth: robotnode tcp.pack / StreamParser. Read by robotnode/tests/test_fieldbus_golden.py and, as generated AX ST, by axdev-fieldbus (tools/gen_golden_frames.py in the ax_dev repo). Payloads stay under 4096 bytes (the PLC side's limit).",
+ "magic": "12345678",
+ "types": {
+  "IO": 1,
+  "LAYOUT_CHECK": 7,
+  "TEXT": 9,
+  "LAYOUT_JSON": 12,
+  "HOLD": 13
+ },
+ "pack": [
+  {
+   "name": "io_empty",
+   "node": 1,
+   "type": 1,
+   "payload": "",
+   "frame": "1234567801010000000012345678"
+  },
+  {
+   "name": "io_image",
+   "node": 1,
+   "type": 1,
+   "payload": "0a0b0c0d",
+   "frame": "123456780101040000000a0b0c0d12345678"
+  },
+  {
+   "name": "layout_check_request",
+   "node": 1,
+   "type": 7,
+   "payload": "44332211040000008877665502000000",
+   "frame": "123456780107100000004433221104000000887766550200000012345678"
+  },
+  {
+   "name": "layout_check_verdict_match",
+   "node": 1,
+   "type": 7,
+   "payload": "4433221104000000887766550200000001",
+   "frame": "12345678010711000000443322110400000088776655020000000112345678"
+  },
+  {
+   "name": "hold_request",
+   "node": 1,
+   "type": 13,
+   "payload": "",
+   "frame": "12345678010d0000000012345678"
+  },
+  {
+   "name": "text",
+   "node": 0,
+   "type": 9,
+   "payload": "6e6f",
+   "frame": "123456780009020000006e6f12345678"
+  },
+  {
+   "name": "node_and_type_max",
+   "node": 255,
+   "type": 255,
+   "payload": "01",
+   "frame": "12345678ffff010000000112345678"
+  }
+ ],
+ "parse": [
+  {
+   "name": "two_frames_in_one_chunk",
+   "chunks": [
+    "123456780101040000000102030412345678123456780101040000000506070812345678"
+   ],
+   "frames": [
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "01020304"
+    },
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "05060708"
+    }
+   ]
+  },
+  {
+   "name": "split_inside_magic_and_header",
+   "chunks": [
+    "123456",
+    "780101040000",
+    "000102030412345678"
+   ],
+   "frames": [
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "01020304"
+    }
+   ]
+  },
+  {
+   "name": "garbage_before_a_frame",
+   "chunks": [
+    "0102030405123456780101040000000102030412345678"
+   ],
+   "frames": [
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "01020304"
+    }
+   ]
+  },
+  {
+   "name": "impossible_length_then_a_frame",
+   "chunks": [
+    "123456780101ffffffff123456780101040000000102030412345678"
+   ],
+   "frames": [
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "01020304"
+    }
+   ]
+  },
+  {
+   "name": "bad_trailer_then_a_frame",
+   "chunks": [
+    "123456780101040000000102030412345600123456780101040000000506070812345678"
+   ],
+   "frames": [
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "05060708"
+    }
+   ]
+  },
+  {
+   "name": "verdict_then_image",
+   "chunks": [
+    "12345678010711000000443322110400000088776655020000000112345678123456780101040000000102030412345678"
+   ],
+   "frames": [
+    {
+     "node": 1,
+     "type": 7,
+     "payload": "4433221104000000887766550200000001"
+    },
+    {
+     "node": 1,
+     "type": 1,
+     "payload": "01020304"
+    }
+   ]
+  }
+ ]
+}

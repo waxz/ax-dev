@@ -198,6 +198,7 @@ NAMESPACE AxDev.SimExchange.Tests
 
             codec.TryExtract(
                 Buffer := buffer,
+                Start := INT#0,
                 BufferLength := bufferLength,
                 Found => found,
                 SkipCount => skipCount,
@@ -220,7 +221,7 @@ NAMESPACE AxDev.SimExchange.Tests
                                                     4(BYTE#16#00)];
             END_VAR
 
-            shiftedCodec.TryExtract(Buffer := shifted, BufferLength := INT#17, Found => found, SkipCount => skipCount,
+            shiftedCodec.TryExtract(Buffer := shifted, Start := INT#0, BufferLength := INT#17, Found => found, SkipCount => skipCount,
                              FrameSize => frameSize, PayloadOffset => payloadOffset, PayloadLength => payloadLength);
             Equal(actual := found, expected := TRUE);
             Equal(actual := frameSize, expected := INT#17);
@@ -229,7 +230,7 @@ NAMESPACE AxDev.SimExchange.Tests
             Equal(actual := shiftedCodec.ReceivedNodeId, expected := BYTE#16#05);
             Equal(actual := shiftedCodec.ReceivedFrameType, expected := BYTE#16#01);
             // a length the array cannot hold: clamped to the array, still found
-            shiftedCodec.TryExtract(Buffer := shifted, BufferLength := INT#1000, Found => found, SkipCount => skipCount,
+            shiftedCodec.TryExtract(Buffer := shifted, Start := INT#0, BufferLength := INT#1000, Found => found, SkipCount => skipCount,
                              FrameSize => frameSize, PayloadOffset => payloadOffset, PayloadLength => payloadLength);
             Equal(actual := found, expected := TRUE);
             Equal(actual := frameSize, expected := INT#17);

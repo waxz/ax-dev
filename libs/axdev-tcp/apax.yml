@@ -1,0 +1,38 @@
+# A generic TCP library for SIMATIC AX: no wire protocol, no application. The transport, the framing, the metrics.
+name: axdev-tcp
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  TcpClient (one OUC connection with reconnect, backoff, silent-peer timeout, cyclic and one-shot send), the
+  IStreamTransport / ITransport interfaces and a LoopbackStreamTransport test double, IFrameCodec with
+  TcpStreamParser (frames from a byte stream) and three ready-made codecs (length prefix, delimiter, fixed size),
+  TimingStat and ClockDelayEstimator. Namespace AxDev.Communication (as axdev-communication, which builds on it).
+keywords:
+  - library
+  - tcp
+  - framing
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/simatic-communication": ^11.0.2   # Siemens.Simatic.Communication.OUC, IPConfiguration
+  "@ax/system-serde": ^10.4.16           # System.Serialization
+  "@ax/system-strings": ^10.4.16         # System.Strings (LengthOf)
+  "@ax/system-timer": ^10.4.16           # IEC.TON
+  "@ax/system-data": ^10.4.16            # System.Data.Operations.CopyArray
+  "@ax/system-math": ^10.4.16            # System.Math (MIN in frame_codecs.st)
+  axdev-types: ^0.1.0                    # AxDev.Types.Status
+
+# A source library: users compile src with their project (no separate build or pack).
+files:
+  - src
+  - README.md

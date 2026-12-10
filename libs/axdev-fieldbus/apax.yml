@@ -1,0 +1,36 @@
+# The robotnode fieldbus gateway's client side: the TCP session (layout check, HOLD, cyclic I/O) on top of
+# axdev-tcp and axdev-sim-exchange.
+name: axdev-fieldbus
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  FieldbusClient: the PLC's side of robotnode's fieldbus gateway (docs/fieldbus.md in the robotnode repository):
+  connect, LAYOUT_CHECK, HOLD, then the cyclic I/O image, one class, on raw payload bytes. The channel's STRUCTs and
+  serializers are generated per application (robotnode's st_export.py). Namespace AxDev.FieldbusLink (not AxDev.Fieldbus: inside AxDev.*, the generated Fieldbus.<channel> would then resolve into it).
+keywords:
+  - library
+  - tcp
+  - fieldbus
+  - simulator
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  axdev-types: ^0.1.0                    # Status
+  axdev-tcp: ^0.1.0                      # TcpClient, TcpStreamParser, IStreamTransport, CopyBytes
+  axdev-sim-exchange: ^0.1.0             # MagicFrameCodec
+  "@ax/system-serde": ^10.4.16           # System.Serialization
+  "@ax/simatic-communication": ^11.0.2   # IPv4
+
+files:
+  - src
+  - README.md

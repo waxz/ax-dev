@@ -27,7 +27,7 @@ The simulator side (its own unit tests and tools) is covered by
 
 | Part | File | Namespace | Role |
 |---|---|---|---|
-| Generic TCP library | `libs/axdev-communication/src/tcp_client_lib.st` (library `axdev-communication`) | `AxDev.Communication` | `TcpClient` (one OUC connection, reconnect after a lost link), `IFrameCodec`, `TcpStreamParser` (`Append` + `NextFrame`, one frame per call), `TcpBlockMove` |
+| Generic TCP library | `libs/axdev-tcp/src/tcp_client_lib.st` (library `axdev-tcp`) | `AxDev.Communication` | `TcpClient` (one OUC connection, reconnect after a lost link), `IFrameCodec`, `TcpStreamParser` (`Append` + `NextFrame`, one frame per call), `TcpBlockMove` |
 | Record writer | `libs/axdev-communication/src/record_writer.st` (library `axdev-communication`) | `AxDev.Communication` | `RecordWriter`: a record's field list once, its values every time |
 | Simulator framing | `libs/axdev-sim-exchange/src/magic_frame_codec.st` (library `axdev-sim-exchange`) | `AxDev.SimExchange` | `MagicFrameCodec`: magic `12 34 56 78`, node id, frame type, LE length, payload, magic |
 | Generated messages | `tests/sim-exchange/src/sim_io.st` | `AxDev.Tests.SimExchange.Io` | `Sim_Input` (18 bytes), `Sim_Output` (122 bytes), their serializers, `SimIoContract` (frame types, sizes, fingerprints). Generated from the simulator's `station_1.json` |
@@ -499,7 +499,7 @@ folder:
 |---|---|---|
 | U-REC-1..4, `TcpBlockMove` | `libs/axdev-communication` | `test/record_writer_test.st`, `test/tcp_block_move_test.st` |
 | U-CODEC-1..12 | `libs/axdev-sim-exchange` | `test/magic_frame_codec_test.st` |
-| U-PARSE-1..5 | `libs/axdev-sim-exchange` | `test/stream_parser_test.st` |
+| U-PARSE-1..6 | `libs/axdev-sim-exchange` | `test/stream_parser_test.st` |
 | U-IO-1..U-IO-4 | `tests/sim-exchange` | `test/sim_io_test.st` |
 | U-BANNER-1..U-BANNER-2 | `libs/axdev-sim-exchange` | `test/laser_banner_test.st` |
 | U-SCAN-1..U-SCAN-4 | `libs/axdev-logistics` | `test/laser_banner_scanner_test.st` |
@@ -542,6 +542,7 @@ so a failure says where.
 | U-PARSE-3 | `Append` `AA BB CC` + U-CODEC-1; `NextFrame()` | TRUE, payload `01 02 03` |
 | U-PARSE-4 | `Execute` with U-CODEC-1 + U-CODEC-2 | `PayloadReady` TRUE, `ExtractedLength` 0 (the last frame wins) |
 | U-PARSE-5 | `Append` from an array declared `[5..21]` holding U-CODEC-1 | `NextFrame()` TRUE, payload `01 02 03` (lower bound other than 0) |
+| U-PARSE-6 | `Append` 16000 bytes of garbage, then the first 300 bytes of a frame with a 1000-byte payload (384 bytes of room left behind the read position), then its rest | FALSE, FALSE (`RejectedFrameCount` 0: waits, not dropped), then TRUE with `ExtractedLength` 1000 |
 
 **`RecordWriter`** (`Slot` 0 unless stated)
 

@@ -61,11 +61,13 @@ Pick the new largest payload P (say 8192). Then:
 5. **The generators** (`tools/check_sim_serde.py`): `PLC_MAX_PAYLOAD := P`.
 6. **The simulator**: `PLC_MAX_PAYLOAD` in `mqtt_data_exchange.py` and
    `ax_export.py`, `AxExport.maxPayload`'s default in `config_parser.py`,
-   `TcpStreamParser.PAYLOAD_LENGTH` in `tcp_framed_transport.py` (>= P), and
+   `TcpStreamParser.PAYLOAD_LENGTH` in `tcp_framed_transport.py` (>= P; its
+   `BUFFER_LENGTH` follows: a frame minus one byte), and
    the `maxPayload` saved in your layouts (`"axExport": {"maxPayload": ...}`,
    or the AX export dialog's "Max frame").
 7. **The tests that pin today's sizes**: `stream_parser_test.st`
-   (`a_chunk_too_large_is_refused`: a chunk of `BUFFER_CAPACITY` bytes) and
+   (`a_chunk_that_does_not_fit_pushes_the_oldest_out`: a chunk of
+   `BUFFER_CAPACITY` bytes; `a_chunk_larger_than_the_buffer_keeps_its_tail`) and
    `magic_frame_codec_test.st` (U-CODEC-3: P + 1 does not pack; U-CODEC-10:
    a declared length of P + 1 is refused), and `test_st_export.py`
    (`PLC_MAX_PAYLOAD`).

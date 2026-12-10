@@ -39,10 +39,11 @@ def array_size(rel: str, name: str) -> int:
 
 
 CODEC = "libs/axdev-sim-exchange/src/magic_frame_codec.st"
-CLIENT = "libs/axdev-communication/src/tcp_client_lib.st"
-PARSER = "libs/axdev-communication/src/tcp_stream_parser.st"
+CLIENT = "libs/axdev-tcp/src/tcp_client_lib.st"
+PARSER = "libs/axdev-tcp/src/tcp_stream_parser.st"
 OUT_BUFFERS = [("apps/warehouse-line/src/programs/plant_line_program.st", "outBuffer"),
-               ("tests/plant-demo/src/plant_link.st", "_outBuffer"),
+               ("libs/axdev-fieldbus/src/fieldbus_client.st", "OutputPayload"),
+               ("libs/axdev-fieldbus/src/fieldbus_client.st", "InputPayload"),
                ("tests/sim-exchange/src/sim_exchange_demo.st", "outBuffer")]
 
 
@@ -70,6 +71,15 @@ class FrameLimitTest(unittest.TestCase):
         for rel, name in OUT_BUFFERS:
             self.assertGreaterEqual(array_size(rel, name), self.payload, f"{rel} {name}")
 
+    def test_generated_contracts_carry_the_golden_frame_types(self):
+        """The checked-in generated plc.st files (robotnode st_export) use the golden file's frame types."""
+        import json
+        types = json.loads((ROOT / "libs/axdev-fieldbus/test/golden/fieldbus_frames.json").read_text())["types"]
+        for rel in ("tests/plant-demo/src/plc.st", "tests/fieldbus-demo/src/plc.st"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            found = {m.group(1): int(m.group(2)) for m in re.finditer(r"FRAME_(\w+) : BYTE := BYTE#(\d+);", text)}
+            self.assertEqual(found, types, rel)
+
     def test_the_generators_check(self):
         self.assertEqual(constant("tools/check_sim_serde.py", "PLC_MAX_PAYLOAD"), self.payload)
 
@@ -82,6 +92,14 @@ class FrameLimitTest(unittest.TestCase):
                                 "the simulator's parser accepts the PLC's largest payload")
         default = re.search(r"maxPayload:\s*int\s*=\s*(\d+)", (sim / "config_parser.py").read_text(encoding="utf-8"))
         self.assertEqual(int(default.group(1)), self.payload, "AxExport.maxPayload's default")
+        # Computed there, so read by importing it: a parser keeping fewer
+        # bytes between reads cuts a large frame that arrives in two.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("sim_tcp_framed_transport", sim / "tcp_framed_transport.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertGreaterEqual(module.TCP_StreamParser.BUFFER_LENGTH, self.frame - 1,
+                                "the simulator's parser keeps a partial frame between reads")
 
 
 if __name__ == "__main__":

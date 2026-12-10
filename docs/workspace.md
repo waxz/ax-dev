@@ -66,7 +66,8 @@ four folder levels below the root (hidden folders like `.apax` excluded).
 | `libs/axdev-schedule` | `lib` | `axdev-schedule` | `AxDev.Schedule` | Clocks, timers, scheduler |
 | `libs/axdev-database` | `lib` | `axdev-database` | `AxDev.Database` | Vectors, keyed tables |
 | `libs/axdev-profile` | `lib` | `axdev-profile` | `AxDev.Profile` | Timing on the PLC |
-| `libs/axdev-communication` | `lib` | `axdev-communication` | `AxDev.Communication` | TCP, MQTT |
+| `libs/axdev-tcp` | `lib` | `axdev-tcp` | `AxDev.Communication` | TCP client, framing, codecs, metrics |
+| `libs/axdev-communication` | `lib` | `axdev-communication` | `AxDev.Communication` | router, MQTT, record writer (on axdev-tcp) |
 | `libs/axdev-sim-exchange` | `lib` | `axdev-sim-exchange` | `AxDev.SimExchange` | The simulator's protocol |
 | `libs/axdev-logistics` | `lib` | `axdev-logistics` | `AxDev.Logistics` | Warehouse building blocks |
 | `apps/warehouse-line` | `app` | `axdev-warehouse-line` | `AxDev.WarehouseLine` | The PLC application |
@@ -91,7 +92,7 @@ axdev-types ◄── axdev-math ◄── axdev-profile
      │         ▲                       │
      └─────────┴── axdev-logistics ────┘ (+ math, algorithm)
 
-axdev-communication ◄── axdev-sim-exchange
+axdev-tcp ◄── axdev-communication ◄── axdev-sim-exchange ◄── axdev-fieldbus (also on axdev-tcp)
 ```
 
 ## 3. Declaring a dependency

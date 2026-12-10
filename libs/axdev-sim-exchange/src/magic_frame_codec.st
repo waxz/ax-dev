@@ -144,7 +144,8 @@ CLASS FINAL MagicFrameCodec IMPLEMENTS IFrameCodec
             Buffer : ARRAY[*] OF BYTE;
         END_VAR
         VAR_INPUT
-            BufferLength : INT;
+            Start : INT;                    // the first unread byte, from the array's lower bound
+            BufferLength : INT;             // unread bytes from Start
         END_VAR
         VAR_OUTPUT
             Found : BOOL;
@@ -158,7 +159,8 @@ CLASS FINAL MagicFrameCodec IMPLEMENTS IFrameCodec
             markerIndex : INT;
             declaredLength : DINT;
             totalSize : INT;
-            capacity : DINT;
+            capacity : DINT;                // bytes from Start to the array's end
+            arraySize : DINT;               // the whole array: the largest frame it can ever hold
             base : DINT;
             available : INT;                // BufferLength, never more than the array holds
         END_VAR
@@ -169,17 +171,22 @@ CLASS FINAL MagicFrameCodec IMPLEMENTS IFrameCodec
         PayloadOffset := INT#0;
         PayloadLength := INT#0;
 
-        // Every index below counts from the array's lower bound, and no
-        // length is trusted beyond the array's size.
-        base := LOWER_BOUND(Buffer, 1);
+        // Every index below counts from Start (itself from the array's lower
+        // bound), and no length is trusted beyond the array's end.
+        base := LOWER_BOUND(Buffer, 1) + TO_DINT(Start);
         capacity := UPPER_BOUND(Buffer, 1) - base + DINT#1;
+        arraySize := UPPER_BOUND(Buffer, 1) - LOWER_BOUND(Buffer, 1) + DINT#1;
+        IF Start < INT#0 OR capacity <= DINT#0 THEN
+            RETURN; // a caller's error: nothing to read there
+        END_IF;
         available := TO_INT(MIN(TO_DINT(BufferLength), capacity));
 
         IF available < HEADER_SIZE THEN
             RETURN; // not enough bytes yet for even the header
         END_IF;
 
-        matcher.Check(Buffer, magicFound, markerIndex, available);
+        matcher.Check(Buffer := Buffer, MagicFound := magicFound, MarkerIndex := markerIndex, BufferLength := available,
+                      Start := Start);
 
         IF NOT magicFound THEN
             // No marker anywhere in the buffer - it's all garbage EXCEPT
@@ -220,8 +227,10 @@ CLASS FINAL MagicFrameCodec IMPLEMENTS IFrameCodec
         END_IF;
         totalSize := HEADER_SIZE + TO_INT(declaredLength) + TRAILER_SIZE;   // <= 4110: fits an INT
 
-        IF TO_DINT(totalSize) > capacity THEN
-            // A frame larger than the receive buffer can never complete:
+        IF TO_DINT(totalSize) > arraySize THEN
+            // A frame larger than the whole buffer can never complete (one
+            // only too large for the room behind Start waits: the parser
+            // moves its bytes to the front when more arrive):
             // drop this header and let the caller re-scan past it.
             SkipCount := INT#1;
             RETURN;
@@ -231,7 +240,7 @@ CLASS FINAL MagicFrameCodec IMPLEMENTS IFrameCodec
             RETURN; // marker aligned and valid-looking, just incomplete
         END_IF;
 
-        IF NOT matcher.MatchesAt(Buffer, HEADER_SIZE + TO_INT(declaredLength)) THEN
+        IF NOT matcher.MatchesAt(Buffer := Buffer, offset := Start + HEADER_SIZE + TO_INT(declaredLength)) THEN
             // Trailing marker mismatch - this was a false-positive header
             // match (e.g. the marker bytes occurring inside unrelated
             // payload data), not a real frame. Drop one byte and let the

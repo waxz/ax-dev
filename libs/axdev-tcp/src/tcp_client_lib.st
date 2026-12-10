@@ -11,8 +11,11 @@ USING AxDev.Types;          // Status
 //   IFrameCodec       the contract a wire protocol implements: Pack() a
 //                     payload into a frame, TryExtract() one frame from the
 //                     front of a byte stream
-//   TcpStreamParser  reassembles frames from the received byte stream with
+//   TcpStreamParser   reassembles frames from the received byte stream with
 //                     any IFrameCodec, one frame per NextFrame() call
+//
+// A new wire protocol is one new IFrameCodec (TryExtract: is there a frame
+// at Start, and where; Pack: frame a payload); nothing here changes.
 //
 // A peer's framing (magic marker, length prefix, delimiter, ...) and what
 // its payloads mean belong elsewhere: the library axdev-sim-exchange is
@@ -24,11 +27,13 @@ TYPE
     ///   Connecting --Connect done--> Connected --link lost--> Dropping
     ///   Dropping --Disconnect done (or already gone)--> Connecting
     ///   Connecting --Connect failed--> RetryWait --retryDelay--> Connecting
+    ///   SetEnabled(FALSE): Connected --> Dropping --> Closed; RetryWait / Connecting --> Closed; SetEnabled(TRUE): Closed --> Connecting
     TcpConnectionState : (
         Connecting,             // Connect runs (or is about to)
         RetryWait,              // the last Connect failed: wait retryDelay
         Connected,              // send and receive run
-        Dropping                // the link was lost: Disconnect runs first
+        Dropping,               // the link was lost (or closed): Disconnect runs first
+        Closed                  // SetEnabled(FALSE): no connection, no attempts
     ) := Connecting;
 
     /// A frame that must go out alone, once per connection (a field list,
@@ -108,7 +113,7 @@ END_FUNCTION
 /// lower-priority mailbox that Run() only ever copies into the SAME
 /// transmit buffer (never a second `send` call) when the primary has
 /// nothing due that scan - see Run()'s arbitration for the priority rule.
-CLASS FINAL TcpClient IMPLEMENTS ITransport
+CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
     VAR CONSTANT PUBLIC
         // The largest message QueueSend() takes - a whole frame, as packed
         // by the application's codec.
@@ -138,6 +143,17 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
         // DroppedSendCount so a caller can tell "my periodic report is
         // being starved" apart from "my primary send is".
         DroppedMetricSendCount : UDINT := UDINT#0;
+
+        // A silent peer (cable pulled, peer gone without a reset): see Configure's rxTimeout.
+        SilentDropCount : UDINT := UDINT#0;
+
+        // ---- metrics (they need the clock: call SetClock(now_ns) before Run; without it they stay 0) ----
+        ConnectTime : TimingStat;               // from a connect attempt to its Done (ns): the peer's / network's speed
+        UptimeNs : LINT := LINT#0;              // how long the current connection has been up (0 when down)
+        LongestUptimeNs : LINT := LINT#0;
+        SinceReceiveNs : LINT := LINT#0;        // how long since bytes last arrived (the silence the rxTimeout watches)
+        ReceivedBytes : LINT := LINT#0;         // stream bytes received since start
+        RetryDelayNow : TIME := T#2S;           // the wait before the next connect attempt (grows to retryDelayMax)
 
         ReceiveNewData, ReceiveError, ReceiveBusy : BOOL;
         ReceiveStatus, LastReceiveStatus : WORD;
@@ -174,8 +190,18 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
         primaryInFlight : BOOL := FALSE;        // the send in progress is the primary's
         sendQueued : BOOL := FALSE;
         prevConnectExecute : BOOL := FALSE;
+        closeRequested : BOOL := FALSE;         // SetEnabled(FALSE): the connection is to be closed and kept closed
+        clockNs : LINT := LINT#0;
+        connectStartNs : LINT := LINT#0;
+        connectTiming : BOOL := FALSE;          // a connect attempt is being timed (the clock may legitimately read 0)
+        connectedAtNs : LINT := LINT#0;
+        lastRxNs : LINT := LINT#0;
         retryTimer : IEC.TON;
-        retryDelay : TIME := T#2S;
+        retryFirst : TIME := T#2S;              // the first wait after a failed connect
+        retryCap : TIME := T#2S;                // each further failure doubles the wait up to this (= retryFirst: fixed)
+        rxLimit : TIME := T#0S;                 // no bytes for this long while connected: drop and reconnect (0: off)
+        rxTimer : IEC.TON;
+        oneShot : BOOL := FALSE;                // the primary mailbox holds a frame to send once, not every period
 
         // Second, lower-priority mailbox - e.g. a periodic metrics report
         // (see QueueMetricSend()) - sharing the ONE physical transmit slot
@@ -203,13 +229,18 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
             hardwareID : UINT := UINT#64;
             period : TIME := T#1S;
             metricPeriod : TIME := T#2S;
+            // optional (the defaults are the old behaviour):
+            rxTimeout : TIME := T#0S;           // a silent peer for this long: the link is dropped and made again
+            retryDelay : TIME := T#2S;          // the wait after a failed connect ...
+            retryDelayMax : TIME := T#0S;       // ... doubling up to this (0: no backoff, always retryDelay)
         END_VAR
 
         IF IsConfigured THEN
             Configure := Status#Busy;
             RETURN;
         END_IF;
-        IF remotePort = UINT#0 OR connectionID = WORD#0 OR period <= T#0S OR metricPeriod <= T#0S THEN
+        IF remotePort = UINT#0 OR connectionID = WORD#0 OR period <= T#0S OR metricPeriod <= T#0S
+           OR rxTimeout < T#0S OR retryDelay <= T#0S OR retryDelayMax < T#0S THEN
             Configure := Status#Invalid;
             RETURN;
         END_IF;
@@ -221,6 +252,16 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
             config.RemotePort := remotePort;
             sendPeriod := period;
             metricSendPeriod := metricPeriod;
+            rxLimit := rxTimeout;
+            retryFirst := retryDelay;
+            IF retryDelayMax > retryDelay THEN
+                retryCap := retryDelayMax;
+            ELSE
+                retryCap := retryDelay;
+            END_IF;
+            RetryDelayNow := retryDelay;
+            connectStartNs := clockNs;                  // the first connect attempt starts now
+            connectTiming := TRUE;
             IsConfigured := TRUE;
         END_IF;
     END_METHOD
@@ -235,6 +276,7 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
     /// sent on the next (a stale output image could restart a peer's belts).
     METHOD PRIVATE ClearMailboxes
         sendQueued := FALSE;
+        oneShot := FALSE;
         primaryLength := UDINT#0;
         metricSendQueued := FALSE;
         metricSendLength := UDINT#0;
@@ -256,9 +298,33 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
         SendFailed := SendError;
     END_METHOD
 
+    /// Cyclic: the frame is re-sent every period (Configure) until replaced: the latest wins. Cyclic I/O.
     METHOD PUBLIC QueueSend
         VAR_INPUT
             dataLength : UDINT;
+        END_VAR
+        VAR_IN_OUT
+            data : ARRAY[*] OF BYTE;
+        END_VAR
+        THIS.Queue(dataLength := dataLength, once := FALSE, data := data);
+    END_METHOD
+
+    /// One-shot: the frame is sent once (after the period since the last send) and the mailbox is empty again: a
+    /// request, a command, a login - anything that must not repeat. A second call before it went out replaces it.
+    METHOD PUBLIC QueueSendOnce
+        VAR_INPUT
+            dataLength : UDINT;
+        END_VAR
+        VAR_IN_OUT
+            data : ARRAY[*] OF BYTE;
+        END_VAR
+        THIS.Queue(dataLength := dataLength, once := TRUE, data := data);
+    END_METHOD
+
+    METHOD PRIVATE Queue
+        VAR_INPUT
+            dataLength : UDINT;
+            once : BOOL;
         END_VAR
         VAR_IN_OUT
             data : ARRAY[*] OF BYTE;
@@ -287,6 +353,7 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
             RETURN;
         END_IF;
         primaryLength := dataLength;
+        oneShot := once;
         sendQueued := TRUE;
     END_METHOD
 
@@ -319,6 +386,49 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
         metricSendQueued := TRUE;
     END_METHOD
 
+    /// The scan's time (any monotonic clock, ns; AxDev HighResClock.NowNs()), before Run. Optional.
+    METHOD PUBLIC SetClock
+        VAR_INPUT
+            now_ns : LINT;
+        END_VAR
+        clockNs := now_ns;
+    END_METHOD
+
+    /// IStreamTransport: this scan's received bytes into the parser's stream buffer.
+    METHOD PUBLIC FeedParser
+        VAR_IN_OUT
+            parser : TcpStreamParser;
+        END_VAR
+        IF ReceiveNewData AND ReceiveLength > INT#0 THEN
+            parser.Append(RxTemp := ReceiveBuffer, RxCount := ReceiveLength);
+        END_IF;
+    END_METHOD
+
+    /// IStreamTransport: FALSE closes the connection and keeps it closed (a deliberate close is not a LinkLostCount);
+    /// TRUE connects again, at once. Takes effect in the next Run.
+    METHOD PUBLIC SetEnabled
+        VAR_INPUT
+            enabled : BOOL;
+        END_VAR
+        closeRequested := NOT enabled;
+        IF enabled AND Connection = TcpConnectionState#Closed THEN
+            Connection := TcpConnectionState#Connecting;
+            RetryDelayNow := retryFirst;
+            connectStartNs := clockNs;
+            connectTiming := TRUE;
+        END_IF;
+    END_METHOD
+
+    /// IStreamTransport: how long the current connection has been up (UptimeNs).
+    METHOD PUBLIC ConnectedForNs : LINT
+        ConnectedForNs := UptimeNs;
+    END_METHOD
+
+    /// The memory this client holds, in bytes: its send / receive / mailbox buffers.
+    METHOD PUBLIC FootprintBytes : UDINT
+        FootprintBytes := UDINT#6 * TO_UDINT(MAX_SEND_LENGTH) + UDINT#128;
+    END_METHOD
+
     METHOD PUBLIC Run 
 
         VAR_TEMP
@@ -334,9 +444,31 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
         // retryDelay. The timer is called every scan: an IEC timer only runs
         // while it is called (called only on ConnectError, which is TRUE for
         // one call, it never reached Q and the client never retried).
-        retryTimer(IN := Connection = TcpConnectionState#RetryWait, PT := retryDelay);
+        retryTimer(IN := Connection = TcpConnectionState#RetryWait, PT := RetryDelayNow);
         IF Connection = TcpConnectionState#RetryWait AND retryTimer.Q THEN
             Connection := TcpConnectionState#Connecting;
+            connectStartNs := clockNs;
+            connectTiming := TRUE;
+            // the next failure waits twice as long (up to retryCap): a peer that is down is not hammered
+            IF RetryDelayNow + RetryDelayNow <= retryCap THEN
+                RetryDelayNow := RetryDelayNow + RetryDelayNow;
+            ELSE
+                RetryDelayNow := retryCap;
+            END_IF;
+        END_IF;
+
+        // A close was asked for: an established connection is dropped (Disconnect), one that is only waiting or about
+        // to connect is not made (a Connect already running is let finish, then dropped).
+        IF closeRequested THEN
+            IF Connection = TcpConnectionState#Connected THEN
+                Connection := TcpConnectionState#Dropping;
+                IsConnected := FALSE;
+                UptimeNs := LINT#0;
+                THIS.ClearMailboxes();
+            ELSIF Connection = TcpConnectionState#RetryWait
+                  OR (Connection = TcpConnectionState#Connecting AND NOT connectJob.busy) THEN
+                Connection := TcpConnectionState#Closed;
+            END_IF;
         END_IF;
 
         // Only while Connecting: not in RetryWait, nor while a lost
@@ -371,6 +503,13 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
             ConnectDoneCount := ConnectDoneCount + UDINT#1;
             IF Connection = TcpConnectionState#Connecting THEN
                 Connection := TcpConnectionState#Connected;
+                IF connectTiming THEN
+                    ConnectTime.Add(sample := clockNs - connectStartNs);
+                    connectTiming := FALSE;
+                END_IF;
+                connectedAtNs := clockNs;
+                lastRxNs := clockNs;
+                RetryDelayNow := retryFirst;    // a good connection: the next outage starts the waits again
                 THIS.ClearMailboxes();          // nothing queued before this connection is sent on it
             END_IF;
         END_IF;
@@ -407,6 +546,10 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
             sendLength := primaryLength;
             primaryInFlight := TRUE;
             SendExecute := TRUE;
+            IF oneShot THEN
+                sendQueued := FALSE;            // QueueSendOnce: this frame goes out once, not every period
+                oneShot := FALSE;
+            END_IF;
             sendTimer(IN := FALSE); // the next period starts now
         ELSIF metricSendQueued AND metricSendTimer.Q THEN
             CopyBytes(
@@ -481,16 +624,36 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
             ReceiveErrorCount := ReceiveErrorCount + UDINT#1;
         END_IF;
 
+        // A silent peer: no bytes for rxLimit while connected. A cable pulled or a peer that vanished sends no reset,
+        // so no send / receive error would ever say the link is gone. (Called every scan; reset by any received data.)
+        IF ReceiveNewData THEN
+            lastRxNs := clockNs;
+            ReceivedBytes := ReceivedBytes + TO_LINT(recv_len);
+        END_IF;
+        IF IsConnected AND clockNs > LINT#0 THEN
+            UptimeNs := clockNs - connectedAtNs;
+            IF UptimeNs > LongestUptimeNs THEN
+                LongestUptimeNs := UptimeNs;
+            END_IF;
+            SinceReceiveNs := clockNs - lastRxNs;
+        END_IF;
+        rxTimer(IN := IsConnected AND rxLimit > T#0S AND NOT ReceiveNewData, PT := rxLimit);
+
         // A lost link: send / receive report the connection gone (16#80A1
         // communication error: not established / terminated, 16#80C5 the
         // partner terminated it). The connection is dropped (Disconnect) and
         // Connect runs again, so a restarted peer is reconnected.
+        IF Connection = TcpConnectionState#Connected AND rxLimit > T#0S AND rxTimer.Q THEN
+            SilentDropCount := SilentDropCount + UDINT#1;
+        END_IF;
         IF Connection = TcpConnectionState#Connected
            AND ((SendError AND (SendStatus = WORD#16#80A1 OR SendStatus = WORD#16#80C5))
-                OR (ReceiveError AND (ReceiveStatus = WORD#16#80A1 OR ReceiveStatus = WORD#16#80C5))) THEN
+                OR (ReceiveError AND (ReceiveStatus = WORD#16#80A1 OR ReceiveStatus = WORD#16#80C5))
+                OR (rxLimit > T#0S AND rxTimer.Q)) THEN
             Connection := TcpConnectionState#Dropping;
             IsConnected := FALSE;
             LinkLostCount := LinkLostCount + UDINT#1;
+            UptimeNs := LINT#0;
             THIS.ClearMailboxes();              // never replay a frame of the lost connection
         END_IF;
 
@@ -506,7 +669,13 @@ CLASS FINAL TcpClient IMPLEMENTS ITransport
         // Dropped - or already gone (16#80A3 NotConnected is an error here
         // but means the same): Connect may set it up again.
         IF Connection = TcpConnectionState#Dropping AND (DisconnectDone OR DisconnectError) THEN
-            Connection := TcpConnectionState#Connecting;
+            IF closeRequested THEN
+                Connection := TcpConnectionState#Closed;
+            ELSE
+                Connection := TcpConnectionState#Connecting;
+                connectStartNs := clockNs;
+                connectTiming := TRUE;
+            END_IF;
         END_IF;
     END_METHOD
 END_CLASS
@@ -539,10 +708,12 @@ INTERFACE IFrameCodec
         END_VAR
     END_METHOD
 
-    /// Looks for ONE complete, valid frame at the very front of
-    /// Buffer[0..BufferLength-1]. Never mutates Buffer - TcpStreamParser
-    /// stays the sole owner of buffer mutation, this is a pure "what should
-    /// I do next" oracle.
+    /// Looks for ONE complete, valid frame at the very front of the unread
+    /// bytes Buffer[Start..Start+BufferLength-1] (offsets from the array's
+    /// lower bound). Never mutates Buffer - TcpStreamParser stays the sole
+    /// owner of buffer mutation, this is a pure "what should I do next"
+    /// oracle. Every output counts from Start, so a codec never needs to
+    /// know where in its buffer the parser is.
     ///
     ///   Found=FALSE, SkipCount=0  -> not enough bytes yet; wait for more
     ///                                 data next cycle.
@@ -551,16 +722,17 @@ INTERFACE IFrameCodec
     ///                                 frame start; caller drops them and
     ///                                 calls again. SkipCount >= BufferLength
     ///                                 means "discard everything buffered".
-    ///   Found=TRUE                -> a validated frame starts at Buffer[0];
+    ///   Found=TRUE                -> a validated frame starts at Start;
     ///                                 FrameSize is the total byte count to
     ///                                 consume for it, and its payload is at
-    ///                                 Buffer[PayloadOffset..+PayloadLength).
+    ///                                 Start + [PayloadOffset..+PayloadLength).
     METHOD TryExtract
         VAR_IN_OUT
             Buffer : ARRAY[*] OF BYTE;
         END_VAR
         VAR_INPUT
-            BufferLength : INT;
+            Start : INT;            // the first unread byte, from the array's lower bound
+            BufferLength : INT;     // unread bytes from Start
         END_VAR
         VAR_OUTPUT
             Found : BOOL;

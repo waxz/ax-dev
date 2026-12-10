@@ -70,7 +70,7 @@ scripts:
     - uv run --project $CONVEYOR_SIMULATOR python tools/test_plant_demo.py
     - uv run --project $CONVEYOR_SIMULATOR python tools/test_travel_measures.py
     - uv run --project $CONVEYOR_SIMULATOR python tools/test_drive_feedback.py
-    - uv run --project $CONVEYOR_SIMULATOR python tools/plant_topology.py --sources tests/plant-demo/src libs/axdev-types/src libs/axdev-math/src libs/axdev-algorithm/src libs/axdev-schedule/src libs/axdev-database/src libs/axdev-communication/src libs/axdev-sim-exchange/src libs/axdev-logistics/src --class AxDev.Tests.PlantDemo.MergeLine --layout $CONVEYOR_SIMULATOR/merge_demo.json
+    - uv run --project $CONVEYOR_SIMULATOR python tools/plant_topology.py --sources tests/plant-demo/src libs/axdev-types/src libs/axdev-math/src libs/axdev-algorithm/src libs/axdev-schedule/src libs/axdev-database/src libs/axdev-tcp/src libs/axdev-communication/src libs/axdev-sim-exchange/src libs/axdev-logistics/src --class AxDev.Tests.PlantDemo.MergeLine --layout $CONVEYOR_SIMULATOR/merge_demo.json
   # everything above, in order; then apax build / apax test in each project
   verify:
     - apax deps_status

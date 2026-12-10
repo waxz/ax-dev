@@ -28,6 +28,7 @@ dependencies:
   axdev-math: ^0.1.0
   axdev-communication: ^0.1.0
   axdev-sim-exchange: ^0.1.0
+  axdev-fieldbus: ^0.1.0
   axdev-logistics: ^0.1.0
   axdev-schedule: ^0.1.0
 
@@ -63,4 +64,4 @@ scripts:
     - apax run dlplc
   # watch the running program: the CONFIGURATION's globals (monitor/plant_demo.mon)
   monplc:
-    - apax mon --target $IP_ADDRESS -i './monitor/plant_demo.mon' --certificate "$APP/certificate/reference_x509.crt" --username 'User1' --password $PASSWORD
+    - apax mon --target $IP_ADDRESS -i './monitor/tcp_test.mon' --certificate "$APP/certificate/reference_x509.crt" --username 'User1' --password $PASSWORD

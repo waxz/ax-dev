@@ -23,7 +23,7 @@ TCP blocks talk to real sockets - see st_sim_libs.py):
 
     python tools/st_sim.py --run AxDev.Tests.SimExchange.SimExchangeDemo --cycle-ms 10 --seconds 30
         --map 192.168.10.11=127.0.0.1 --set ReportToBridge=FALSE --watch LinkOk,InputFrameCount
-        tests/sim-exchange/src libs/axdev-communication/src libs/axdev-sim-exchange/src
+        tests/sim-exchange/src libs/axdev-tcp/src libs/axdev-communication/src libs/axdev-sim-exchange/src
 
 The language: NAMESPACE / USING; TYPE with STRUCT, enums and aliases;
 CLASS (VAR PUBLIC / PRIVATE / CONSTANT, METHODs, EXTENDS, IMPLEMENTS,
