@@ -22,6 +22,7 @@ NAMESPACE AxDev.Communication
             LastSentLength : UDINT := UDINT#0;
             LastSentOnce : BOOL := FALSE;           // ... and whether it was a once-frame
             SentCyclicCount : UDINT := UDINT#0;     // QueueSend calls
+            Flushes : UDINT := UDINT#0;             // Flush calls (a session calls it after queueing, once a scan)
             SentOnceCount : UDINT := UDINT#0;       // QueueSendOnce calls
             RunCount : UDINT := UDINT#0;
             Dropped : UDINT := UDINT#0;             // bytes injected that did not fit, or while down
@@ -67,6 +68,11 @@ NAMESPACE AxDev.Communication
                     _pendingLength := _pendingLength + take;
                 END_IF;
             END_IF;
+        END_METHOD
+
+        /// Nothing to send (a frame is recorded when it is queued): the call is counted.
+        METHOD PUBLIC Flush
+            Flushes := Flushes + UDINT#1;
         END_METHOD
 
         METHOD PUBLIC Run

@@ -94,6 +94,11 @@ NAMESPACE AxDev.FieldbusLink
             SkippedInputFrames : UDINT := UDINT#0;
 
             // timing metrics, nanoseconds (TimingStat: Last / Min / Max / Mean / Count); the monitor shows them as is
+            /// TRUE: the receive job is started again in the scan that took data, so input images reach the program every
+            /// scan, not every other one (TcpClient.ReceiveEveryScan). FALSE: one call a scan, as before.
+            FastReceive : BOOL := TRUE;
+            /// A measuring aid: the receive job is called twice in a scan that had no data (TcpClient.ReceivePollTwice).
+            PollReceiveTwice : BOOL := FALSE;
             ScanPeriod : TimingStat;                 // time between Receive calls: the program's real cycle
             InputPeriod : TimingStat;                // time between input frames: the gateway's cycle as seen here
             LoopLatency : TimingStat;                // an output image sent -> the next input frame back (round trip)
@@ -156,7 +161,10 @@ NAMESPACE AxDev.FieldbusLink
                 result : Status;
             END_VAR
             IF _configured THEN
-                Configure := Status#Busy;
+                // Called again (a program loaded into a RUNNING CPU keeps this instance, with the layout of the old
+                // program): a changed layout is taken over, anything else is as before.
+                Configure := THIS.TakeOverLayout(inputsFingerprint := inputsFingerprint, inputsSize := inputsSize,
+                                                 outputsFingerprint := outputsFingerprint, outputsSize := outputsSize);
                 RETURN;
             END_IF;
             IF inputsSize > UDINT#4096 OR outputsSize > UDINT#4096 OR outputsSize = UDINT#0 THEN
@@ -164,7 +172,9 @@ NAMESPACE AxDev.FieldbusLink
                 RETURN;
             END_IF;
             result := _tcp.Configure(remoteAddress := remoteAddress, remotePort := remotePort,
-                                     connectionID := connectionId, hardwareID := hardwareId, period := T#10MS,
+                                     connectionID := connectionId, hardwareID := hardwareId, period := T#1MS,   // (the send timer only
+                                     // rate-limits: an exchange is two scans at the least, TcpSend's rising edge; 10 ms made a
+                                     // 10 ms task slip to three scans whenever its jitter made a scan 9.9 ms)
                                      rxTimeout := silentTimeout, retryDelay := T#1S, retryDelayMax := T#8S);
             IF result <> Status#Ok THEN
                 Configure := result;
@@ -187,7 +197,9 @@ NAMESPACE AxDev.FieldbusLink
                 outputsSize : UDINT;
             END_VAR
             IF _configured THEN
-                ConfigureSession := Status#Busy;
+                ConfigureSession := THIS.TakeOverLayout(inputsFingerprint := inputsFingerprint, inputsSize := inputsSize,
+                                                        outputsFingerprint := outputsFingerprint,
+                                                        outputsSize := outputsSize);
                 RETURN;
             END_IF;
             IF inputsSize > UDINT#4096 OR outputsSize > UDINT#4096 OR outputsSize = UDINT#0 THEN
@@ -202,6 +214,39 @@ NAMESPACE AxDev.FieldbusLink
             _outSize := outputsSize;
             _configured := TRUE;
             ConfigureSession := Status#Ok;
+        END_METHOD
+
+        /// Already configured: Busy when the layout is the same as the one held. A different layout (the program was
+        /// replaced in a running CPU, which keeps this instance and its old fingerprints: the gateway would refuse the
+        /// old layout for ever, until a cold start) is taken over, and the session starts again with a new check on the
+        /// connection: Ok.
+        METHOD PRIVATE TakeOverLayout : Status
+            VAR_INPUT
+                inputsFingerprint : DWORD;
+                inputsSize : UDINT;
+                outputsFingerprint : DWORD;
+                outputsSize : UDINT;
+            END_VAR
+            IF inputsSize > UDINT#4096 OR outputsSize > UDINT#4096 OR outputsSize = UDINT#0 THEN
+                TakeOverLayout := Status#Invalid;
+                RETURN;
+            END_IF;
+            IF _inFingerprint = inputsFingerprint AND _inSize = inputsSize
+               AND _outFingerprint = outputsFingerprint AND _outSize = outputsSize THEN
+                TakeOverLayout := Status#Busy;
+                RETURN;
+            END_IF;
+            _inFingerprint := inputsFingerprint;
+            _inSize := inputsSize;
+            _outFingerprint := outputsFingerprint;
+            _outSize := outputsSize;
+            _wasConnected := FALSE;                 // Receive sees a connection without a session: Checking, a check at once
+            State := FieldbusState#Disconnected;
+            LinkOk := FALSE;
+            _outputPending := FALSE;
+            _requestPending := FALSE;
+            _inputsThisConnection := UDINT#0;
+            TakeOverLayout := Status#Ok;
         END_METHOD
 
         /// Every scan, first: runs the connection, takes this scan's frames, moves the session on, and says why the
@@ -286,6 +331,8 @@ NAMESPACE AxDev.FieldbusLink
             END_IF;
             _transport.SetClock(now_ns := now_ns);
             _parser.Configure(frameCodec := _codec);
+            _tcp.ReceivePollTwice := PollReceiveTwice;
+            _tcp.ReceiveEveryScan := FastReceive;       // (only a TcpClient reads it)
             _transport.Run();
             IF NOT _transport.Connected() THEN
                 IF _wasConnected THEN
@@ -383,7 +430,13 @@ NAMESPACE AxDev.FieldbusLink
             VAR_INPUT
                 payloadLength : UDINT;
             END_VAR
-            IF NOT _configured OR NOT _transport.Connected() THEN
+            // Two tests, not one OR: ST need not stop at the first operand, and before Configure the transport is not set
+            // (a call on it is a runtime error: the CPU stops). A program that calls Send before its Configure ran
+            // (another program, another task, run first) must not stop the CPU.
+            IF NOT _configured THEN
+                RETURN;
+            END_IF;
+            IF NOT _transport.Connected() THEN
                 RETURN;
             END_IF;
             IF State = FieldbusState#Checking OR State = FieldbusState#LayoutMismatch THEN
@@ -420,9 +473,67 @@ NAMESPACE AxDev.FieldbusLink
                     END_IF;
                 END_IF;
             END_IF;
+            _transport.Flush();                         // the queued frame goes to the send job now, not at the next scan's Run
+        END_METHOD
+
+        /// How long the TCP send job took for the last output frame (started -> reported done), in us; 0 on a session
+        /// that is not on a TcpClient. A debug figure: see TcpClient.SendLatencyNs.
+        METHOD PUBLIC SendLatencyUs : UDINT
+            SendLatencyUs := TO_UDINT(_tcp.SendLatencyNs / LINT#1000);
+        END_METHOD
+
+        /// Receive diagnostics (a TcpClient): scans from the receive job's restart to its data (the last), and how often a
+        /// second call in the same scan found data the first did not (PollReceiveTwice).
+        METHOD PUBLIC RxWaitScans : UDINT
+            RxWaitScans := _tcp.RxWaitScans;
+        END_METHOD
+
+        METHOD PUBLIC RxLateHits : UDINT
+            RxLateHits := _tcp.ReceiveLateHits;
+        END_METHOD
+
+        METHOD PUBLIC SendLatencyMaxUs : UDINT
+            SendLatencyMaxUs := TO_UDINT(_tcp.SendLatencyMaxNs / LINT#1000);
         END_METHOD
 
         /// The simulation restarted (its clock went back): drop what you remember and ask HOLD again.
+        /// The state as a number (the order of FieldbusState, 0 Disconnected .. 4 Cyclic): for a debug field the
+        /// program reports to the gateway (an enumeration has no TO_UDINT).
+        METHOD PUBLIC StateCode : UDINT
+            StateCode := UDINT#0;
+            IF State = FieldbusState#Checking THEN
+                StateCode := UDINT#1;
+            ELSIF State = FieldbusState#LayoutMismatch THEN
+                StateCode := UDINT#2;
+            ELSIF State = FieldbusState#Holding THEN
+                StateCode := UDINT#3;
+            ELSIF State = FieldbusState#Cyclic THEN
+                StateCode := UDINT#4;
+            END_IF;
+        END_METHOD
+
+        /// The fault as a number (the order of FieldbusFault, 0 None .. 8 InputTimeout).
+        METHOD PUBLIC FaultCode : UDINT
+            FaultCode := UDINT#0;
+            IF Fault = FieldbusFault#NotConfigured THEN
+                FaultCode := UDINT#1;
+            ELSIF Fault = FieldbusFault#Disabled THEN
+                FaultCode := UDINT#2;
+            ELSIF Fault = FieldbusFault#NoConnection THEN
+                FaultCode := UDINT#3;
+            ELSIF Fault = FieldbusFault#CheckPending THEN
+                FaultCode := UDINT#4;
+            ELSIF Fault = FieldbusFault#LayoutMismatch THEN
+                FaultCode := UDINT#5;
+            ELSIF Fault = FieldbusFault#NoSimulation THEN
+                FaultCode := UDINT#6;
+            ELSIF Fault = FieldbusFault#HoldPending THEN
+                FaultCode := UDINT#7;
+            ELSIF Fault = FieldbusFault#InputTimeout THEN
+                FaultCode := UDINT#8;
+            END_IF;
+        END_METHOD
+
         /// The memory this client holds, in bytes (the TCP client's buffers, the parser, the image buffers).
         METHOD PUBLIC FootprintBytes : UDINT
             FootprintBytes := _parser.FootprintBytes() + UDINT#3 * UDINT#4096 + UDINT#512 + UDINT#1024;   // + the transport:

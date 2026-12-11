@@ -39,6 +39,11 @@ NAMESPACE AxDev.Communication
         METHOD Run
         END_METHOD
 
+        /// Called after the scan's QueueSend / QueueSendOnce: the queued frame goes to the send job now (at the end of the
+        /// scan) instead of at the next Run. A transport with no send job of its own does nothing.
+        METHOD Flush
+        END_METHOD
+
         /// This scan's received chunk (if any) appended to the parser's stream buffer. Nothing when none arrived.
         METHOD FeedParser
             VAR_IN_OUT

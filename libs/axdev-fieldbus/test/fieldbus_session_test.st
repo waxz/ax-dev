@@ -158,6 +158,10 @@ NAMESPACE AxDev.FieldbusLink.Tests
             r25 : FieldbusSessionTestRig;
             r26 : FieldbusSessionTestRig;
             r27 : FieldbusSessionTestRig;
+            r28 : FieldbusSessionTestRig;
+            r29 : FieldbusSessionTestRig;
+            r30 : FieldbusSessionTestRig;
+            unconfigured : FieldbusClient;
         END_VAR
 
 // ---- the session ----------------------------------------------------------------------------------
@@ -550,6 +554,51 @@ NAMESPACE AxDev.FieldbusLink.Tests
             r27.Scan();
             Equal(actual := r27.client.State = FieldbusState#Cyclic, expected := TRUE);
             Equal(actual := r27.client.HoldPayload[0], expected := BYTE#16#CC);       // the new image
+        END_METHOD
+
+        {Test}
+        METHOD PUBLIC a_changed_layout_is_taken_over_by_a_configured_client_and_checked_again
+            VAR_TEMP
+                st : Status;
+            END_VAR
+            r30.ReachCyclic();
+            Equal(actual := r30.client.State = FieldbusState#Cyclic, expected := TRUE);
+            st := r30.client.ConfigureSession(transport := r30.net, nodeId := BYTE#1,
+                                              inputsFingerprint := DWORD#16#11223344, inputsSize := UDINT#4,
+                                              outputsFingerprint := DWORD#16#55667788, outputsSize := UDINT#2);
+            Equal(actual := st = Status#Busy, expected := TRUE);                        // the same layout: nothing changes
+            Equal(actual := r30.client.State = FieldbusState#Cyclic, expected := TRUE);
+            st := r30.client.ConfigureSession(transport := r30.net, nodeId := BYTE#1,
+                                              inputsFingerprint := DWORD#16#11223344, inputsSize := UDINT#4,
+                                              outputsFingerprint := DWORD#16#99999999, outputsSize := UDINT#2);
+            Equal(actual := st = Status#Ok, expected := TRUE);                          // another layout: taken over
+            Equal(actual := r30.client.State = FieldbusState#Disconnected, expected := TRUE);
+            r30.Scan();                                                                 // the connection is there, the session is not
+            Equal(actual := r30.client.State = FieldbusState#Checking, expected := TRUE);
+        END_METHOD
+
+        {Test}
+        METHOD PUBLIC send_before_configure_does_nothing
+            unconfigured.Send(payloadLength := UDINT#4);                               // no transport yet: no runtime error
+            Equal(actual := unconfigured.OutputFrames, expected := UDINT#0);
+        END_METHOD
+
+        {Test}
+        METHOD PUBLIC the_scan_flushes_its_output_to_the_transport_at_its_end
+            r29.Boot();
+            r29.Scan();
+            Equal(actual := r29.net.Flushes, expected := UDINT#1);                     // one Flush after the Send of the scan
+            r29.Scan();
+            Equal(actual := r29.net.Flushes, expected := UDINT#2);
+        END_METHOD
+
+        {Test}
+        METHOD PUBLIC the_state_and_fault_have_numbers_for_a_debug_field
+            r28.Boot();
+            r28.Scan();
+            Equal(actual := r28.client.State = FieldbusState#Checking, expected := TRUE);
+            Equal(actual := r28.client.StateCode(), expected := UDINT#1);              // Checking
+            Equal(actual := r28.client.FaultCode(), expected := UDINT#4);              // CheckPending
         END_METHOD
     END_CLASS
 

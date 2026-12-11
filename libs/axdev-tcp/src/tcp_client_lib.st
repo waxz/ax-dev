@@ -136,6 +136,8 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         ConnectAttemptCount, ConnectDoneCount, ConnectErrorCount : UDINT;
 
         SendDone, SendError, SendBusy : BOOL;
+        SendLatencyNs : LINT := LINT#0;         // the last primary send: job started -> reported done (see NoteSendDone)
+        SendLatencyMaxNs : LINT := LINT#0;      // ... the longest since start
         PrimarySendsDone : UDINT := UDINT#0;    // primary (QueueSend) frames sent: ITransport.SendsDone
         SendStatus, LastSendStatus : WORD;
         SendDoneCount, SendErrorCount, DroppedSendCount : UDINT;
@@ -158,6 +160,25 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         ReceiveNewData, ReceiveError, ReceiveBusy : BOOL;
         ReceiveStatus, LastReceiveStatus : WORD;
         ReceiveLength :INT;
+        /// TRUE: the receive job is called a second time in the scan that took data (in FeedParser, once the bytes are in
+        /// the parser), so its next receive starts at once. With one call a scan, a receive job that restarts only on
+        /// the call after its NewData took data every OTHER scan at the most (the input image reached the program every
+        /// second scan: a 10 ms task saw the simulation's images every 20 ms). Default FALSE: the old calling.
+        ReceiveEveryScan : BOOL := FALSE;
+        RearmCount : UDINT;                     // receives started by that second call
+        /// TRUE: the receive job is also called at the END of the scan (in Flush), after the program ran. If the CPU hands
+        /// received data over as it arrives, a call there finds data that came in during the scan (ReceiveLateHits, about
+        /// the share of the scan the program took); if it hands data over only at the scan's start, it never does. What it
+        /// finds is kept for the next FeedParser. (The back-to-back second call at the scan's start proved nothing: it
+        /// is microseconds after the first.) A measuring aid, FALSE by default.
+        ReceivePollTwice : BOOL := FALSE;
+        ReceiveLateHits : UDINT;                // data found by that call at the end of the scan
+        pendLen : INT;                          // ... kept for the next FeedParser
+        pendBuf : ARRAY [0..MAX_RECEIVE_LENGTH - UINT#1] OF BYTE;
+        RxWaitScans : UDINT;                    // scans from the receive job being started again to its data (the last)
+        RxWaitMaxScans : UDINT;
+        rxScan : UDINT;                         // scans run
+        rearmScan : UDINT;                      // the scan the receive job was started again in (FeedParser)
         ReceiveCount, ReceiveErrorCount : UDINT;
         ReceiveBuffer : ARRAY [0..MAX_RECEIVE_LENGTH - UINT#1] OF BYTE;
 
@@ -179,6 +200,10 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         sendJob : TcpSend;
         receiveJob : TcpReceive;
         sendTimer : IEC.TON;
+        sendStartNs : LINT := LINT#0;           // when the primary send in flight was started (0: none being timed)
+        flushMode : BOOL := FALSE;              // Flush has been used: the primary frame goes out from it
+        inFlush : BOOL := FALSE;
+        primaryFresh : BOOL := FALSE;           // a frame was queued and has not gone out yet
         sendPeriod : TIME := T#1S;
         sendBuffer : ARRAY [0..MAX_SEND_LENGTH - UINT#1] OF BYTE;   // what `send` transmits (filled at send time)
         sendLength : UDINT := UDINT#0;
@@ -355,6 +380,7 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         primaryLength := dataLength;
         oneShot := once;
         sendQueued := TRUE;
+        primaryFresh := TRUE;
     END_METHOD
 
     METHOD PUBLIC QueueMetricSend
@@ -399,8 +425,45 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         VAR_IN_OUT
             parser : TcpStreamParser;
         END_VAR
+        VAR_TEMP
+            reNew, reBusy, reError : BOOL;
+            reLen : udint;
+            reLen2 : INT;
+            reStatus : WORD;
+        END_VAR
+        IF pendLen > INT#0 THEN
+            parser.Append(RxTemp := pendBuf, RxCount := pendLen);       // what the end-of-scan call took, before this scan's
+            pendLen := INT#0;
+        END_IF;
         IF ReceiveNewData AND ReceiveLength > INT#0 THEN
             parser.Append(RxTemp := ReceiveBuffer, RxCount := ReceiveLength);
+            IF ReceiveEveryScan AND IsConnected THEN
+                // the bytes are in the parser: the buffer is free, the receive job is started again now
+                receiveJob(
+                    enable := IsConnected,
+                    connectionID := config.ConnectionID,
+                    adhocMode := TRUE,
+                    data := ReceiveBuffer,
+                    length := MAX_RECEIVE_LENGTH,
+                    newDataReceived => reNew,
+                    receivedLength => reLen,
+                    busy => reBusy,
+                    error => reError,
+                    status => reStatus
+                );
+                RearmCount := RearmCount + UDINT#1;
+                rearmScan := rxScan;
+                IF reNew AND reLen > UDINT#0 THEN        // done within that call: taken like the first
+                    reLen2 := TO_INT(reLen);
+                    parser.Append(RxTemp := ReceiveBuffer, RxCount := reLen2);
+                    ReceiveCount := ReceiveCount + UDINT#1;
+                    ReceivedBytes := ReceivedBytes + TO_LINT(reLen);
+                    lastRxNs := clockNs;
+                END_IF;
+                IF reError THEN
+                    ReceiveErrorCount := ReceiveErrorCount + UDINT#1;
+                END_IF;
+            END_IF;
         END_IF;
     END_METHOD
 
@@ -429,11 +492,179 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         FootprintBytes := UDINT#6 * TO_UDINT(MAX_SEND_LENGTH) + UDINT#128;
     END_METHOD
 
+    /// A primary frame's send job finished: the time since it was started (as seen at a scan: the job reports done to a
+    /// call, so the figure is a whole number of calls late at the most; a debug measure of how long OUC takes to send).
+    METHOD PRIVATE NoteSendDone
+        IF sendStartNs > LINT#0 AND clockNs >= sendStartNs THEN
+            SendLatencyNs := clockNs - sendStartNs;
+            IF SendLatencyNs > SendLatencyMaxNs THEN
+                SendLatencyMaxNs := SendLatencyNs;
+            END_IF;
+            sendStartNs := LINT#0;
+        END_IF;
+    END_METHOD
+
+    /// The transmit slot: the service of the send job and the choice of what goes next (the primary channel, else the
+    /// metric one). Run calls it every scan; Flush calls it again at the end of the scan.
+    METHOD PRIVATE ServiceSend
+        VAR_TEMP
+            primaryOk : BOOL;
+        END_VAR
+        // After a Flush has been used, the primary frame goes out from Flush (the scan's fresh output, at its end), not
+        // from Run at the next scan's start with the same frame again.
+        primaryOk := NOT flushMode OR (inFlush AND primaryFresh);
+        // Priority arbitration for the ONE physical transmit slot
+        // (sendBuffer) / ONE `send` FB instance: the primary channel
+        // (QueueSend) always wins when both are due the same scan: a
+        // metric report can wait up to one metricSendPeriod, station I/O
+        // never should. Only when the primary has nothing due THIS scan
+        // is the metric mailbox copied into sendBuffer and sent instead -
+        // see the class doc comment above for why there's only ever one
+        // sendJob() call here, never two. TcpSend starts on a rising edge of
+        // execute, so after a scan with SendExecute TRUE one scan stays low.
+        // Every scan can start a send. `sendJob.busy` read here is last scan's call output, so a job that finished
+        // since still looks busy: when last scan started one (SendExecute), the job is first called again with the
+        // same execute (a service call: busy and done are now current). If it is done, one call with execute FALSE
+        // makes the falling edge, and the call below raises it again in this same scan.
+        IF SendExecute AND IsConnected THEN
+            sendJob(
+                execute := TRUE,
+                connectionID := config.ConnectionID,
+                length := sendLength,
+                data := sendBuffer,
+                done => SendDone,
+                busy => SendBusy,
+                error => SendError,
+                status => SendStatus
+            );
+            IF SendDone THEN
+                SendDoneCount := SendDoneCount + UDINT#1;
+                IF primaryInFlight THEN
+                    PrimarySendsDone := PrimarySendsDone + UDINT#1;
+                    THIS.NoteSendDone();
+                END_IF;
+            END_IF;
+            IF SendError THEN
+                SendErrorCount := SendErrorCount + UDINT#1;
+            END_IF;
+            IF NOT sendJob.busy THEN
+                sendJob(
+                    execute := FALSE,
+                    connectionID := config.ConnectionID,
+                    length := sendLength,
+                    data := sendBuffer,
+                    done => SendDone,
+                    busy => SendBusy,
+                    error => SendError,
+                    status => SendStatus
+                );
+                SendExecute := FALSE;
+            END_IF;
+        END_IF;
+        IF NOT IsConnected OR sendJob.busy OR SendExecute THEN
+            SendExecute := FALSE;
+        ELSIF sendQueued AND primaryOk AND (sendTimer.Q OR sendPeriod <= T#1MS) THEN   // a period of 1 ms or less: every scan (a TON that
+            // was just reset only starts on the next call and reports Q a call after that: two scans at the least)
+            CopyBytes(source := primaryBuffer, dest := sendBuffer, srcOffset := UDINT#0, dstOffset := UDINT#0,
+                      count := primaryLength);
+            sendLength := primaryLength;
+            primaryInFlight := TRUE;
+            primaryFresh := FALSE;
+            sendStartNs := clockNs;             // (the job's rising edge is the call below, in this same scan)
+            SendExecute := TRUE;
+            IF oneShot THEN
+                sendQueued := FALSE;            // QueueSendOnce: this frame goes out once, not every period
+                oneShot := FALSE;
+            END_IF;
+            sendTimer(IN := FALSE); // the next period starts now
+        ELSIF metricSendQueued AND metricSendTimer.Q THEN
+            CopyBytes(
+                source := metricSendBuffer,
+                dest := sendBuffer,
+                srcOffset := UDINT#0,
+                dstOffset := UDINT#0,
+                count := metricSendLength
+            );
+            sendLength := metricSendLength;
+            primaryInFlight := FALSE;
+            SendExecute := TRUE;
+            metricSendTimer(IN := FALSE);
+        ELSE
+            SendExecute := FALSE;
+        END_IF;
+
+        sendJob(
+            execute := SendExecute,
+            connectionID := config.ConnectionID,
+            length := sendLength,
+            data := sendBuffer,
+            done => SendDone,
+            busy => SendBusy,
+            error => SendError,
+            status => SendStatus
+        );
+
+        IF SendStatus <> WORD#16#7000 THEN
+            LastSendStatus := SendStatus;
+        END_IF;
+
+        IF SendDone THEN
+            SendDoneCount := SendDoneCount + UDINT#1;
+            IF primaryInFlight THEN
+                PrimarySendsDone := PrimarySendsDone + UDINT#1;
+                THIS.NoteSendDone();
+            END_IF;
+        END_IF;
+
+        IF SendError THEN
+            SendErrorCount := SendErrorCount + UDINT#1;
+        END_IF;
+    END_METHOD
+
+    /// Sends this scan's output now: the frame queued by QueueSend / QueueSendOnce goes to the send job at the END of the
+    /// scan, not at the start of the next (Run), which made every output wait one scan. Call it after the Queue call;
+    /// the connection and the receive stay in Run. Once used, Run no longer sends the primary frame itself.
+    METHOD PUBLIC Flush
+        VAR_TEMP
+            fNew, fBusy, fErr : BOOL;
+            fLen : udint;
+            fStatus : WORD;
+        END_VAR
+        flushMode := TRUE;
+        inFlush := TRUE;
+        THIS.ServiceSend();
+        inFlush := FALSE;
+        IF ReceivePollTwice AND IsConnected AND pendLen = INT#0 THEN
+            // the receive job once more, after the program: does the CPU hand over what arrived during the scan?
+            receiveJob(
+                enable := IsConnected,
+                connectionID := config.ConnectionID,
+                adhocMode := TRUE,
+                data := ReceiveBuffer,
+                length := MAX_RECEIVE_LENGTH,
+                newDataReceived => fNew,
+                receivedLength => fLen,
+                busy => fBusy,
+                error => fErr,
+                status => fStatus
+            );
+            IF fNew AND fLen > UDINT#0 THEN
+                ReceiveLateHits := ReceiveLateHits + UDINT#1;
+                rearmScan := rxScan;            // the job was satisfied in this scan (started again by the next scan's call): a
+                                                // wait counts from here, not from the last data that came through FeedParser
+                CopyBytes(source := ReceiveBuffer, dest := pendBuf, srcOffset := UDINT#0, dstOffset := UDINT#0, count := fLen);
+                pendLen := TO_INT(fLen);
+            END_IF;
+        END_IF;
+    END_METHOD
+
     METHOD PUBLIC Run 
 
         VAR_TEMP
             recv_len : udint;
             END_VAR
+
+        rxScan := rxScan + UDINT#1;
 
         // The connection is one state, Connection (TcpConnectionState). The
         // OUC blocks are called every scan; the state only gives their
@@ -529,69 +760,8 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
         sendTimer(IN := IsConnected AND sendQueued, PT := sendPeriod);
         metricSendTimer(IN := IsConnected AND metricSendQueued, PT := metricSendPeriod);
 
-        // Priority arbitration for the ONE physical transmit slot
-        // (sendBuffer) / ONE `send` FB instance: the primary channel
-        // (QueueSend) always wins when both are due the same scan: a
-        // metric report can wait up to one metricSendPeriod, station I/O
-        // never should. Only when the primary has nothing due THIS scan
-        // is the metric mailbox copied into sendBuffer and sent instead -
-        // see the class doc comment above for why there's only ever one
-        // sendJob() call here, never two. TcpSend starts on a rising edge of
-        // execute, so after a scan with SendExecute TRUE one scan stays low.
-        IF NOT IsConnected OR sendJob.busy OR SendExecute THEN
-            SendExecute := FALSE;
-        ELSIF sendQueued AND sendTimer.Q THEN
-            CopyBytes(source := primaryBuffer, dest := sendBuffer, srcOffset := UDINT#0, dstOffset := UDINT#0,
-                      count := primaryLength);
-            sendLength := primaryLength;
-            primaryInFlight := TRUE;
-            SendExecute := TRUE;
-            IF oneShot THEN
-                sendQueued := FALSE;            // QueueSendOnce: this frame goes out once, not every period
-                oneShot := FALSE;
-            END_IF;
-            sendTimer(IN := FALSE); // the next period starts now
-        ELSIF metricSendQueued AND metricSendTimer.Q THEN
-            CopyBytes(
-                source := metricSendBuffer,
-                dest := sendBuffer,
-                srcOffset := UDINT#0,
-                dstOffset := UDINT#0,
-                count := metricSendLength
-            );
-            sendLength := metricSendLength;
-            primaryInFlight := FALSE;
-            SendExecute := TRUE;
-            metricSendTimer(IN := FALSE);
-        ELSE
-            SendExecute := FALSE;
-        END_IF;
+        THIS.ServiceSend();
 
-        sendJob(
-            execute := SendExecute,
-            connectionID := config.ConnectionID,
-            length := sendLength,
-            data := sendBuffer,
-            done => SendDone,
-            busy => SendBusy,
-            error => SendError,
-            status => SendStatus
-        );
-
-        IF SendStatus <> WORD#16#7000 THEN
-            LastSendStatus := SendStatus;
-        END_IF;
-
-        IF SendDone THEN
-            SendDoneCount := SendDoneCount + UDINT#1;
-            IF primaryInFlight THEN
-                PrimarySendsDone := PrimarySendsDone + UDINT#1;
-            END_IF;
-        END_IF;
-
-        IF SendError THEN
-            SendErrorCount := SendErrorCount + UDINT#1;
-        END_IF;
         receiveJob(
             enable := IsConnected,
             connectionID := config.ConnectionID,
@@ -605,6 +775,13 @@ CLASS FINAL TcpClient IMPLEMENTS IStreamTransport, ITransport
             error => ReceiveError,
             status => ReceiveStatus
         );
+
+        IF ReceiveNewData AND rearmScan > UDINT#0 THEN
+            RxWaitScans := rxScan - rearmScan;
+            IF RxWaitScans > RxWaitMaxScans THEN
+                RxWaitMaxScans := RxWaitScans;
+            END_IF;
+        END_IF;
 
         IF ReceiveNewData THEN
             ReceiveLength := TO_INT(recv_len);
