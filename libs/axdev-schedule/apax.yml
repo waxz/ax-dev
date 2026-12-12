@@ -1,0 +1,27 @@
+# AxDev.Schedule: see README.md. A source library of the axdev workspace.
+name: axdev-schedule
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  Time and spreading work over scans: an injectable clock, stopwatch, deadlines, periodic triggers, on-delay, PWM, a job scheduler with a per-scan budget.
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/simatic-1500-clocks": ^10.0.64
+  axdev-types: ^0.1.0
+
+# Only src is the library: test/ is compiled and run in this project only (apax test),
+# never in the projects that use it.
+files:
+  - src
+  - README.md

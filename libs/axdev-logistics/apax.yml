@@ -1,0 +1,32 @@
+# AxDev.Logistics: see README.md. A source library of the axdev workspace.
+name: axdev-logistics
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  Warehouse logistics building blocks: equipment modules, belt tracking from encoder speed, laser banner dimensioning, merge control, operator station, alarms. No plant layout.
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/system-math": ^10.4.16
+  "@ax/system-bitaccess": ^10.4.16
+  axdev-types: ^0.1.0
+  axdev-math: ^0.1.0
+  axdev-algorithm: ^0.1.0
+  axdev-schedule: ^0.1.0
+  axdev-database: ^0.1.0
+
+# Only src is the library: test/ is compiled and run in this project only (apax test),
+# never in the projects that use it.
+files:
+  - src
+  - README.md

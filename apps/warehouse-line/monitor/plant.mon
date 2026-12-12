@@ -1,0 +1,15 @@
+P2.LinkOk
+P2.LayoutOk
+P2.OutputFrames
+P2.Frames.InputFrames
+P2.Frames.SizeErrors
+P2.Frames.Plant.Line.Running
+P2.Frames.Plant.Line.Jammed
+P2.Frames.Plant.Line.JamEye
+P2.Frames.Plant.Delivered
+P2.Frames.Plant.Routes.Learned
+P2.Frames.Plant.Divert1.Diverted
+P2.Frames.Plant.Divert2.Diverted
+P2.Frames.Plant.Divert3.Diverted
+P2.Frames.Plant.Robot.Cycles
+P2.Frames.Plant.Lift1.Trips

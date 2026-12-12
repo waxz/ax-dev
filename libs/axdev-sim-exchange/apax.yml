@@ -1,0 +1,35 @@
+# The conveyor simulator's wire protocol, on top of axdev-communication.
+name: axdev-sim-exchange
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  MagicFrameCodec (the conveyor simulator's framing: magic, node id, frame
+  type, length, payload, magic) and FoxgloveReporter (records to the
+  simulator's plc_foxglove_bridge.py). Namespace AxDev.SimExchange. The
+  layout's message types are generated per application.
+keywords:
+  - library
+  - tcp
+  - simulator
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  axdev-types: ^0.1.0                    # Status
+  axdev-communication: ^0.1.0
+  "@ax/system-serde": ^10.4.16           # System.Serialization
+  "@ax/system-timer": ^10.4.16           # IEC.TON
+  "@ax/system-math": ^10.4.16            # System.Math (MIN in magic_frame_codec.st)
+
+files:
+  - src
+  - README.md

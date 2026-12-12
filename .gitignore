@@ -7,3 +7,10 @@ hwcnimage/*
 SystemConstants
 hc/hwc.gen
 hc/templates
+# generated per project (the root rules above cover only the root's)
+**/hwcnimage/
+**/hc/hwc.gen/
+**/hc/templates/
+obj/
+# the topology tool's scratch pages
+.tmp_view/

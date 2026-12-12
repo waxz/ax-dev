@@ -1,88 +1,79 @@
-# General information
-name: "myquickstart"
-version: 0.0.1
-author: Siemens AG
-type: app
-# Description for your application example or app
-description: <Description for your application example or app>
-# Targets to be compiled with 'apax build'
-targets:
-  - "1500"
-  - llvm
-# Catalog:
-catalogs:
-  "@ax/simatic-ax": ^2510.12.0
-# Dependencies
-devDependencies:
-  "@ax/sdk": ^2510.12.0
-  "@ax/diagnostic-buffer": ^2.1.1
+# The axdev workspace: reusable libraries (libs/), the application (apps/),
+# integration tests (tests/). Each is its own Apax project: run apax install /
+# build / test inside it. The scripts below run from anywhere in the workspace.
+# See docs/development-workflow.md and docs/architecture-plan.md.
+name: axdev-workspace
+version: 0.1.0
+type: workspace
 
-registries:
-  '@simatic-ax': 'https://npm.pkg.github.com/'
-
-# Project variables
-variables:
-  APAX_BUILD_ARGS:
-    - --debug # Enable debug information for value debugging
-  BIN_FOLDER: "./bin/1500" # choose your target RT, here : any S7-1500 PLC
-  # IP address must match with the IP address of your target device
-  # The IP address in the .vscode/launch.json must be equal
-  IP_ADDRESS: "192.168.10.20"
-  PASSWORD: "Ps12345678"
-
-# Apax scripts
 scripts:
-
-  setup_hw_security:
-    - apax hwc setup-secure-communication --input './hc' --module-name 'PLC_1' --master-password $PASSWORD
-
-  import_certificate:
-    - apax hwc import-certificate --input './hc' --module-name 'PLC_1' --certificate './certificate/containerWithPublicAndPrivateKeys_x509.p12' --purpose TLS --passphrase ""
-    - apax hwc import-certificate --input './hc' --module-name 'PLC_1' --certificate './certificate/containerWithPublicAndPrivateKeys_x509.p12' --purpose OpcUaServer --passphrase ""
-    - apax hwc import-certificate --input './hc' --module-name 'PLC_1' --certificate './certificate/containerWithPublicAndPrivateKeys_x509.p12' --purpose WebServer --passphrase ""
-
-  setpassword:
-    - apax hwc manage-users set-password --input './hc' --module-name 'PLC_1' --username 'User1' --password $PASSWORD
-
-  build_hwcn:
-    - apax hwc compile --input './hc' --output './hwcnimage'
-
-  diag:
-    - apax diag-buff --target $IP_ADDRESS  --username 'User1' --password $PASSWORD  --certificate './certificate/reference_x509.crt'
-  # call 'apax load' to download the builded program to the target. An 'apax build' might be required upfront
-  load:
-    - apax sld load --input $BIN_FOLDER --target $IP_ADDRESS --restart --accept-security-disclaimer --log debug  --username 'User1' --password $PASSWORD  --certificate './certificate/reference_x509.crt'
-
-  # first time download, no password
-  load_hwcn_image_init:
-    - apax hwld load --input './hwcnimage/PLC_1' --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD
-
-  load_hwcn_image:
-    # first
-    # - apax hwld load --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD --reset-plc:KeepOnlyIP
-    - apax hwld load --input './hwcnimage/PLC_1' --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD --username 'User1' --password $PASSWORD
-  # call 'apax dlplc' to build and download the application to the target
-  dlplc:
-    - apax build
-    - apax load
-  play:
-    - apax build_hwcn # ← ADD THIS STEP before load_hwcn_image
-    - apax load_hwcn_image
-    # - apax import-certificate   # ← ADD THIS
-    - apax dlplc
-  init:
-    - apax run load_hwcn_image_init
-
-  monplc:
-    - apax mon --target $IP_ADDRESS -i './watchlist.mon' --certificate './certificate/reference_x509.crt' --username 'User1' --password $PASSWORD
-dependencies:
-  "@ax/hw-s7-1500": ^4.4.1
-  "@ax/hw-et200sp": ^4.4.1
-  "@ax/system-datetime": ^10.4.16
-  "@ax/system-fastmath": ^10.4.16
-  "@ax/simatic-1500-clocks": ^10.0.64
-  "@ax/system-conversion": ^10.4.16
-  "@ax/system": ^10.4.16
-  "@ax/simatic-communication": ^11.0.2
-  "@ax/system-serde": ^10.4.16
-  "@simatic-ax/io": ^11.0.0
+  # the install records of every project agree with its apax.yml
+  deps_status:
+    - python tools/apax_deps.py status
+  # set up a project's .apax from the package cache when apax install cannot run
+  deps_offline:
+    - python tools/apax_deps.py offline
+  # every project as the AX ST language server sees it
+  st_check:
+    - python tools/st_lsp.py check --workspace
+  # ST rules checked statically over the whole workspace
+  st_sim_check:
+    - python tools/st_sim.py --check libs apps tests
+  # the libraries' AxUnit tests (and the integration test's) run in Python,
+  # and the ST classes in lockstep with their Python reference models
+  st_sim_test:
+    - python tools/test_st_sim.py
+    - python tools/st_sim_tests.py
+    - python tools/test_logistics_equipment.py
+    - python tools/test_plant_topology.py
+    - python tools/test_line_topology.py
+    - python tools/test_sort_demo.py
+    - python tools/test_frame_limits.py
+  # the plant topology a program builds: run its Configure, draw and check it
+  # (docs/design/conveyor-network-plan.md); the sorting demo and the fixture
+  # until the application is programmed on the network (add --html <file> to draw)
+  plant_topology:
+    - python tools/plant_topology.py --project libs/axdev-logistics --class AxDev.Logistics.Demo.SortDemo
+    - python tools/plant_topology.py --project tools/fixtures --class AxDev.Fixtures.DemoPlant
+    - python tools/plant_topology.py --project tests/plant-demo --class AxDev.Tests.PlantDemo.MergeLine
+  # a line on the data-and-functions library (src/line): its tracked belts, eyes and HandOver
+  # calls checked (design 15); plant_topology.py above is the first generation's (src/network)
+  line_topology:
+    - python tools/line_topology.py --project tools/fixtures/line_demo --class AxDev.Fixtures.LineDemo
+    - python tools/line_topology.py --project tests/plant-demo --class AxDev.Tests.PlantDemo.MergeDemo
+  # the merge demo's tracker geometry (tests/plant-demo/src/merge_track.st), generated from the
+  # layout (guide P7); and the merge demo against it (in the simulator's environment)
+  line_from_layout:
+    - uv run --project $CONVEYOR_SIMULATOR python tools/line_from_layout.py $CONVEYOR_SIMULATOR/merge_demo.json --name MergeTrack --namespace AxDev.Tests.PlantDemo --output tests/plant-demo/src/merge_track.st
+  line_layout_check:
+    - uv run --project $CONVEYOR_SIMULATOR python tools/line_topology.py --project tests/plant-demo --class AxDev.Tests.PlantDemo.MergeDemo --layout $CONVEYOR_SIMULATOR/merge_demo.json
+  # the sorting demo against its plant model: start / stop from the panel,
+  # even load ids to chute 1, odd to chute 2 (add --html <file> for a report)
+  sort_demo:
+    - python tools/sort_demo.py
+  # the laser banner scanner against its physical model (about 3 minutes:
+  # not part of verify; run it when the scanner changes)
+  scanner_model:
+    - python tools/test_laser_banner_scanner.py
+  # the line application on complete_plant.json in the conveyor simulator's
+  # physics (about 80 s; needs the simulator: CONVEYOR_SIMULATOR = its
+  # python_sim folder, and uv)
+  plant_sim:
+    - uv run --project $CONVEYOR_SIMULATOR python tools/test_plant_app.py
+  # the merge demo (tests/plant-demo) on merge_demo.json, plan step 2b: the
+  # exchange one signal at a time both ways, MergeLine against the layout
+  # (every belt's ends and every eye), the panel running every belt in the
+  # simulator's physics; step 2c.0's travel measure (the encoder) on a
+  # simulated drive, and AxDev.Math's drive feedback conversions against the
+  # simulator's drive model (about 1 minute; needs the simulator, as plant_sim)
+  plant_demo:
+    - uv run --project $CONVEYOR_SIMULATOR python tools/test_plant_demo.py
+    - uv run --project $CONVEYOR_SIMULATOR python tools/test_travel_measures.py
+    - uv run --project $CONVEYOR_SIMULATOR python tools/test_drive_feedback.py
+    - uv run --project $CONVEYOR_SIMULATOR python tools/plant_topology.py --sources tests/plant-demo/src libs/axdev-types/src libs/axdev-math/src libs/axdev-algorithm/src libs/axdev-schedule/src libs/axdev-database/src libs/axdev-tcp/src libs/axdev-communication/src libs/axdev-sim-exchange/src libs/axdev-logistics/src --class AxDev.Tests.PlantDemo.MergeLine --layout $CONVEYOR_SIMULATOR/merge_demo.json
+  # everything above, in order; then apax build / apax test in each project
+  verify:
+    - apax deps_status
+    - apax st_check
+    - apax st_sim_check
+    - apax st_sim_test

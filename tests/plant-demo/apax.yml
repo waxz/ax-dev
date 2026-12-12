@@ -1,0 +1,67 @@
+# The merge demo end to end (docs/design/conveyor-network-plan.md, step 2b):
+# python_sim/merge_demo.json's I/O over TCP (plant_io.st, generated from the
+# layout), and MergeLine: the plant on the network classes, every belt run
+# from the control panel. See docs/testing.md.
+name: axdev-test-plant-demo
+version: 0.1.0
+type: app
+author: waxz
+description: >-
+  Integration test: the merge demo layout on the AxDev.Logistics network classes, over the simulator exchange.
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/system-serde": ^10.4.16
+  "@ax/system-bitaccess": ^10.4.16
+  "@ax/system-timer": ^10.4.16
+  "@ax/simatic-communication": ^11.0.2
+  axdev-types: ^0.1.0
+  axdev-math: ^0.1.0
+  axdev-communication: ^0.1.0
+  axdev-sim-exchange: ^0.1.0
+  axdev-fieldbus: ^0.1.0
+  axdev-logistics: ^0.1.0
+  axdev-schedule: ^0.1.0
+
+# On PLCSIM Advanced / the PLC (hardware steps: confirm the target first).
+# The PLC itself - its hardware configuration (hc/), the PLC user, the
+# certificate - is apps/warehouse-line's: this project only builds and loads
+# its own program (CONFIGURATION PlantDemoTest) onto the same PLC.
+#   apax run play     the hardware image from the app (once), then build and load this program
+#   apax run dlplc    build and load this program (the hardware image already loaded)
+# Then start the simulator on this PC (192.168.10.11):
+#   python main.py merge_demo.json --exchange-config tcp_exchange_config.json   (in python_sim)
+variables:
+  APAX_BUILD_ARGS:
+    - --debug
+  BIN_FOLDER: "./bin/1500"
+  APP: "../../apps/warehouse-line"          # the PLC's project: hc/, certificate/, its PLC user
+  IP_ADDRESS: "192.168.10.20"               # PLCSIM Advanced: as apps/warehouse-line's IP_ADDRESS
+  PASSWORD: "Ps12345678"                    # the PLC user User1's: as apps/warehouse-line's PASSWORD
+
+scripts:
+  # first time download, no password
+  load_hwcn_image_init:
+    - apax hwld load --input './hwcnimage/PLC_1' --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD
+
+  load:
+    - apax sld load --input $BIN_FOLDER --target $IP_ADDRESS --restart --accept-security-disclaimer --username 'User1' --password $PASSWORD --certificate "$APP/certificate/reference_x509.crt"
+  dlplc:
+    - apax build
+    - apax run load
+  hardware:
+    - cd "$APP" && apax run load_hwcn_image_init && apax build_hwcn && apax load_hwcn_image
+  play:
+    - apax run dlplc
+  # watch the running program: the CONFIGURATION's globals (monitor/plant_demo.mon)
+  monplc:
+    - apax mon --target $IP_ADDRESS -i './monitor/tcp_test.mon' --certificate "$APP/certificate/reference_x509.crt" --username 'User1' --password $PASSWORD

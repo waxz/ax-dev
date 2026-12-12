@@ -1,0 +1,5 @@
+{
+  "name": "st-lsp",
+  "description": "SIMATIC AX Structured Text: the ST language server AX Code runs (st-ls.exe), one per apax project, through tools/st_ls_router.py - diagnostics after every .st edit and the LSP tool (definition, references, hover, symbols) without building.",
+  "version": "0.1.0"
+}

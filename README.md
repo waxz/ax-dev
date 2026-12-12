@@ -1,4 +1,15 @@
-# 西门子AX开发平台测试
+# AI-AX-Dev
+
+Development workflow (language server, `apax verify`, dependency management):
+[docs/development-workflow.md](docs/development-workflow.md).
+
+This repository is an Apax workspace: reusable libraries in `libs/`, the PLC
+application in `apps/warehouse-line`, integration tests in `tests/`. **The
+setup and hardware commands below (`apax install`, `apax run ...`, `hc/`,
+`certificate/`) belong to the application: run them in `apps/warehouse-line`.**
+How the libraries are installed and imported in the apps:
+[docs/workspace.md](docs/workspace.md). Layout: [docs/project-notes.md](docs/project-notes.md); design:
+[docs/architecture-plan.md](docs/architecture-plan.md).
 
 ## prequisiete
 
@@ -15,6 +26,10 @@ apax update
 
 #Force a download and update of your SIMATIC AX license. Local license expires after 30 days.
 apax update-license  --detailed-info
+
+# on new plcsim
+apax run load_hwcn_image_init
+
 ```
 
 - https://github.com/simatic-ax/apax-cheat-sheet
@@ -116,3 +131,12 @@ change brokerIp
         brokerIp   : Siemens.Simatic.Communication.IPConfiguration.IPv4
                         := [byte#192, byte#168, byte#10, byte#11];  // <-- YOUR PC IP
 ```
+
+
+
+```
+python .\tools\generate_st_serde.py .\src\project\site_1\types.st -o .\src\types-generated.st
+```
+
+## communication
+ConnectionId must be unique for tcp and mqtt

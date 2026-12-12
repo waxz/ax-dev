@@ -1,0 +1,26 @@
+# AxDev.Profile: see README.md. A source library of the axdev workspace.
+name: axdev-profile
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  Performance profiling on the PLC: section timing (min, max, mean, histogram), scan monitor, watermarks. Time comes in as now_ns (AxDev.Schedule's clocks).
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  axdev-math: ^0.1.0
+
+# Only src is the library: test/ is compiled and run in this project only (apax test),
+# never in the projects that use it.
+files:
+  - src
+  - README.md

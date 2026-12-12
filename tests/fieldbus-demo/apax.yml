@@ -1,0 +1,66 @@
+# The robotnode fieldbus gateway end to end: FieldbusClient (libs/axdev-fieldbus) in a 10 ms PLC program, against
+# `worldstudio/run.sh project ...` (the studio's gateway node, channel "plc", port 5101).
+# src/plc.st is generated: in robotnode, `python -m robotnode.fieldbus.st_export PROJECT --channel plc --namespace Fieldbus.plcdemo -o plc.st`
+# (the studio's Fieldbus tab: PLC code, Download). Regenerate it after any change of the channel.
+name: axdev-test-fieldbus-demo
+version: 0.1.0
+type: app
+author: waxz
+description: >-
+  Integration test: the PLC side of robotnode's fieldbus gateway (layout check, HOLD, cyclic I/O).
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/system-serde": ^10.4.16
+  "@ax/system-bitaccess": ^10.4.16
+  "@ax/system-timer": ^10.4.16
+  "@ax/simatic-communication": ^11.0.2
+  axdev-types: ^0.1.0
+  axdev-math: ^0.1.0
+  axdev-communication: ^0.1.0
+  axdev-sim-exchange: ^0.1.0
+  axdev-fieldbus: ^0.1.0
+  axdev-schedule: ^0.1.0
+
+# On PLCSIM Advanced / the PLC (hardware steps: confirm the target first).
+# The PLC itself - its hardware configuration (hc/), the PLC user, the
+# certificate - is apps/warehouse-line's: this project only builds and loads
+# its own program (CONFIGURATION PlantDemoTest) onto the same PLC.
+#   apax run play     the hardware image from the app (once), then build and load this program
+#   apax run dlplc    build and load this program (the hardware image already loaded)
+# Then start the studio on this PC (192.168.10.11) with the project whose line has fieldbus: and channel "plc" on
+# port 5101 listening on every interface (fieldbus config: host: 0.0.0.0).
+variables:
+  APAX_BUILD_ARGS:
+    - --debug
+  BIN_FOLDER: "./bin/1500"
+  APP: "../../apps/warehouse-line"          # the PLC's project: hc/, certificate/, its PLC user
+  IP_ADDRESS: "192.168.10.20"               # PLCSIM Advanced: as apps/warehouse-line's IP_ADDRESS
+  PASSWORD: "Ps12345678"                    # the PLC user User1's: as apps/warehouse-line's PASSWORD
+
+scripts:
+  # first time download, no password
+  load_hwcn_image_init:
+    - apax hwld load --input './hwcnimage/PLC_1' --target $IP_ADDRESS --accept-security-disclaimer --master-password $PASSWORD
+
+  load:
+    - apax sld load --input $BIN_FOLDER --target $IP_ADDRESS --restart --accept-security-disclaimer --username 'User1' --password $PASSWORD --certificate "$APP/certificate/reference_x509.crt"
+  dlplc:
+    - apax build
+    - apax run load
+  hardware:
+    - cd "$APP" && apax run load_hwcn_image_init && apax build_hwcn && apax load_hwcn_image
+  play:
+    - apax run dlplc
+  # watch the running program: the CONFIGURATION's globals (monitor/fieldbus_demo.mon)
+  monplc:
+    - apax mon --target $IP_ADDRESS -i './monitor/fieldbus_demo.mon' --certificate "$APP/certificate/reference_x509.crt" --username 'User1' --password $PASSWORD

@@ -1,0 +1,38 @@
+# Message plumbing on top of axdev-tcp: the router, the link watchdog, MQTT, the record writer. No wire protocol.
+name: axdev-communication
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  MessageRouter, LinkWatchdog, MqttConnection, RecordWriter (named values: field list once, values every
+  time) and the sinks, on the TCP library axdev-tcp (TcpClient, the framing, the metrics: namespace
+  AxDev.Communication too, so a project that depends on this library sees both).
+keywords:
+  - library
+  - tcp
+  - communication
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+dependencies:
+  "@ax/simatic-communication": ^11.0.2   # Siemens.Simatic.Communication.OUC, IPConfiguration
+  "@ax/system-serde": ^10.4.16           # System.Serialization
+  "@ax/system-strings": ^10.4.16         # System.Strings (LengthOf)
+  "@ax/system-timer": ^10.4.16           # IEC.TON
+  "@ax/system-data": ^10.4.16            # System.Data.Operations.CopyArray
+  axdev-types: ^0.1.0                    # AxDev.Types.Status
+  axdev-tcp: ^0.1.0                      # TcpClient, framing, CopyBytes, ITransport
+
+# A source library: users compile src with their project, so changes here
+# need no separate build or pack (see the Apax docs, "Multi-Project Workspaces").
+files:
+  - src
+  - README.md

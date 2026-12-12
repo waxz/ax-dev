@@ -1,0 +1,23 @@
+# AxDev.Types: see README.md. A source library of the axdev workspace.
+name: axdev-types
+version: 0.1.0
+type: lib
+author: waxz
+description: >-
+  Shared data types: status codes, record handles, identifiers, parcel geometry, equipment states and modes, alarm codes and texts, the equipment interface. No logic.
+
+targets:
+  - "1500"
+  - llvm
+
+catalogs:
+  "@ax/simatic-ax": ^2510.12.0
+
+devDependencies:
+  "@ax/sdk": ^2510.12.0
+
+# Only src is the library: test/ is compiled and run in this project only (apax test),
+# never in the projects that use it.
+files:
+  - src
+  - README.md
